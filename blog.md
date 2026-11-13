@@ -3132,3 +3132,17 @@ upload; its transcript matched the CLI. The temporary worker shut down cleanly.
 The transfer unit is active/enabled; both transcription units are absent, with
 no remaining launchers. Saved audio/text file inventory, sizes and modification
 times are unchanged. These checks did not perform a physical USB transfer.
+
+## 2026-11-13 — Remove the remaining unused dependency and small leftovers
+
+Replaced the unused librosa development dependency with the soxr dependency
+actually imported by the Common Voice sampler. Offline environment synchronization
+removed 17 unneeded installed packages. Removed three unused Python imports,
+the unreferenced N_FREQ constant, the stale llama.cpp/VAD acknowledgment and
+the retired service reference in the preset-selection header comment.
+
+Validation: both FP16 binaries rebuild successfully. Model-selection checks,
+all six CLI selector cases and both Ultra converter tests pass. The regression
+benchmark's help command and multilingual normalizer still work. The changed
+Python files compile, and a 44.1-to-16 kHz soxr resampling smoke check passes
+with librosa absent from the synchronized environment.

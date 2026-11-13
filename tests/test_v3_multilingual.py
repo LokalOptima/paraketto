@@ -7,7 +7,6 @@ Usage:
     uv run python tests/test_v3_multilingual.py paraketto.cuda
 """
 
-import json
 import re
 import sys
 import unicodedata

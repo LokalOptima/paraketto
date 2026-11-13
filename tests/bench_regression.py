@@ -30,7 +30,7 @@ from pathlib import Path
 import numpy as np
 import requests
 from jiwer import wer as compute_wer
-from scipy.stats import t as t_dist, ttest_ind
+from scipy.stats import ttest_ind
 from tqdm import tqdm
 from whisper_normalizer.english import EnglishTextNormalizer
 

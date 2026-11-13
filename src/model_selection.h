@@ -1,7 +1,7 @@
 #pragma once
 
-// CPU-only preset selection shared by the CLI and service. A preset is a
-// caller's declaration; the PRKT header verifies architecture, not provenance.
+// CPU-only model preset selection. A preset is a caller's declaration; the
+// PRKT header verifies architecture, not provenance.
 #include <cstdint>
 #include <cerrno>
 #include <filesystem>

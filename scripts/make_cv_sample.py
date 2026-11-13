@@ -4,13 +4,12 @@ Clips are filtered to up_votes>=2 and down_votes==0 (human-verified clean reads)
 decoded from mp3, resampled to 16 kHz mono, written as wav + manifest.json in the
 same format the paraketto benchmarks use.
 
-Usage: uv run --with datasets==2.19.0 --with soundfile>=0.13 --with soxr --with numpy \
+Usage: uv run --with datasets==2.19.0 --with soundfile>=0.13 --with soxr \
            scripts/make_cv_sample.py [N_PER_LANG]
 """
 import io, json, sys
 from pathlib import Path
 
-import numpy as np
 import soundfile as sf
 import soxr
 from datasets import Audio, load_dataset
