@@ -43,7 +43,8 @@ static int run(int argc, char** argv) {
             "Usage: %s [OPTIONS] <wav_file>...\n"
             "\n"
             "Speech-to-text using Paraketto (CUDA/cuBLAS backend).\n"
-            "Accepts one or more 16kHz or 24kHz mono WAV files (int16 or float32).\n"
+            "Accepts 16/24/44.1 kHz mono or stereo WAV files (int16 or float32).\n"
+            "44.1 kHz audio is converted on the GPU with FFmpeg-equivalent output.\n"
             "Long files (>120s) are automatically chunked at silence boundaries.\n"
             "V2/V3 weights download on first run; Ultra weights need one-time conversion.\n"
             "\n"
@@ -267,7 +268,10 @@ static int run(int argc, char** argv) {
 
     // Process all files
     for (size_t fi = 0; fi < wav_files.size(); fi++) {
+        auto t_load = clk::now();
         WavData wav = read_wav(wav_files[fi]);
+        auto t_loaded = clk::now();
+        fprintf(stderr, "audio load/convert: %.1fms\n", ms(t_load, t_loaded));
         double audio_dur = (double)wav.samples.size() / wav.sample_rate;
 
         auto t0 = clk::now();

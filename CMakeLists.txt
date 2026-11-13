@@ -20,6 +20,8 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CUDA_STANDARD 17)
 
 find_package(CUDAToolkit REQUIRED)
+find_package(PkgConfig REQUIRED)
+pkg_check_modules(AUDIO REQUIRED IMPORTED_TARGET libswresample libavutil)
 
 option(PARAKETTO_USE_CUBLAS "Use cuBLAS instead of CUTLASS for FP16" OFF)
 option(PARAKETTO_BUILD_LIB_ONLY "Only build the library, skip the executable" OFF)
@@ -29,6 +31,8 @@ set(LIB_SOURCES
     src/weights.cpp
     src/conformer.cpp
     src/kernels.cu
+    src/audio_resample.cpp
+    src/audio_resample_cuda.cu
 )
 
 if(PARAKETTO_USE_CUBLAS)
@@ -54,6 +58,7 @@ target_compile_options(paraketto_lib PRIVATE
 )
 
 target_link_libraries(paraketto_lib PUBLIC CUDA::cudart)
+target_link_libraries(paraketto_lib PRIVATE PkgConfig::AUDIO)
 target_link_libraries(paraketto_lib PRIVATE pthread)
 
 if(PARAKETTO_USE_CUBLAS)

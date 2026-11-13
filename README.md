@@ -8,22 +8,22 @@ Speech-to-text inference for NVIDIA's [Parakeet TDT 0.6B](https://huggingface.co
 
 - **V2**, **V3** and **Ultra** — select architecture and weights with `--model v2|v3|ultra`
 - Batch 1, up to approximately 1400x real-time in the recorded V2 benchmarks below
-- Custom CUDA/CUTLASS kernels — only `libcudart.so`
+- Custom CUDA/CUTLASS inference; FFmpeg-equivalent GPU conversion for 44.1 kHz audio
 - Long audio support — files >120s auto-split at silence boundaries
 - Low VRAM: approximately 1.8 GB
 - ~240ms warm startup
 - Builtin HTTP server with web UI (microphone + file upload)
 
 ```
-WAV (16kHz/24kHz mono) → mel spectrogram → conformer encoder → TDT greedy decoder → text
+WAV (16/24/44.1 kHz mono/stereo) → 16 kHz mono → mel spectrogram → conformer encoder → TDT greedy decoder → text
 ```
 
 ## Performance
 
-Recorded V2 results on RTX 5070 Ti, batch size 1. Two FP16 GEMM backends: **CUTLASS** (zero dependencies beyond `libcudart.so`) and **cuBLAS** (requires `libcublas.so`). Everything else — FFT, mel filterbank, LayerNorm, convolutions, SiLU, GLU, LSTM, greedy decoding — runs on custom CUDA kernels in all backends. The separate Ultra comparison below uses different weights.
+Recorded V2 results on RTX 5070 Ti, batch size 1. Two FP16 GEMM backends: **CUTLASS** (`libcudart.so`, no cuBLAS dependency) and **cuBLAS** (requires `libcublas.so`). Audio conversion also links `libswresample` and `libavutil`. FFT, mel filterbank, LayerNorm, convolutions, SiLU, GLU, LSTM, and greedy decoding run on custom CUDA kernels in both backends. The separate Ultra comparison below uses different weights.
 
 ```
-                 CUTLASS (cudart only)          cuBLAS (+ libcublas)
+                 CUTLASS (no cuBLAS)            cuBLAS (+ libcublas)
               ────────────────────────────   ────────────────────────────
                RTFx    WER    Audio  Time     RTFx    WER    Audio  Time
 librispeech   1109x   1.38%   896s  808ms    1048x   1.38%   896s  854ms
@@ -112,6 +112,7 @@ transcribed explicitly with the CLI or browser UI.
 
 - Linux, NVIDIA GPU (Ampere or newer), CUDA toolkit 12+
 - A C++17 compiler and Make; CMake for embedding as a library
+- `pkg-config`, `libswresample-dev` and `libavutil-dev` (Debian/Ubuntu package names)
 - `curl` (for auto-downloading weights at runtime)
 - `wget` (for Makefile benchmark data downloads)
 - Python 3.10+ with [uv](https://docs.astral.sh/uv/) for benchmarks and weight conversion; not needed for inference
@@ -122,9 +123,47 @@ transcribed explicitly with the CLI or browser UI.
 git clone --recurse-submodules https://github.com/LokalOptima/paraketto
 cd paraketto
 # or, in an existing clone: git submodule update --init third_party/cutlass
-make paraketto.cuda              # CUTLASS backend (cudart only)
+make paraketto.cuda              # CUTLASS backend (no cuBLAS)
 ./paraketto.cuda audio.wav       # auto-downloads weights on first run (~1.2 GB)
 ```
+
+44.1 kHz recorder WAVs can be passed directly, including stereo int16 files.
+CUDA kernels reproduce the installed FFmpeg resampler's filtering, stereo mixing
+order, reflection at boundaries, and int16 rounding. The result matches
+`ffmpeg -i input.wav -ac 1 -ar 16000 -c:a pcm_s16le output.wav`. FFmpeg's public
+API supplies exact coefficients once per process and the output length from a
+small phase-aligned tail; filtering and mixing run on the GPU. Inputs shorter
+than 4096 frames (about 93 ms) use the CPU reference. Conversion stages bounded
+blocks (under 50 MiB of GPU workspace even for stereo float32), so multi-hour
+RIFF WAVs need no full-size GPU allocation or temporary converted file.
+Int16 and float32 PCM are supported. Existing 16/24 kHz processing is preserved;
+24 kHz still uses its original CPU filter, not the FFmpeg-equivalent GPU path.
+The library's
+`read_wav` and `read_wav_from_memory` return 16 kHz mono samples;
+`Pipeline::transcribe` still expects that normalized format.
+
+The CLI reports `audio load/convert` separately from inference. The HTTP API
+also returns `audio_load_time_s` alongside `inference_time_s`. Process startup,
+file loading and conversion must be included separately for end-to-end RTFx.
+
+The engine links FFmpeg libraries but does not launch the FFmpeg executable.
+The executable is needed only for command-level equivalence tests:
+
+```bash
+make test-audio-resample  # requires ffmpeg for byte-for-byte reference comparisons
+python3 tests/bench_audio_resample.py recorder-44k-stereo.wav
+```
+
+On the RTX 5070 Ti test machine, conversion of a 9,754-second stereo int16
+recording took **0.429 s with CUDA versus 1.905 s with libswresample** (medians
+of three interleaved runs, warm file cache). Both include output allocation;
+CUDA also includes both transfers and synchronization. CUDA initialization is
+separate because transcription already initializes it for the model. Every
+output sample matched in all three runs. All 156,066,610 PCM samples of the full
+recording also matched the FFmpeg command byte-for-byte. The benchmark refuses
+to report a successful GPU comparison if any sample differs.
+The full V2 CLI took **6.97 s / 1,400× RTFx**, including startup, loading and
+conversion (median of three runs, 6.93–7.00 s).
 
 The FP16 GEMMs come from the [CUTLASS](https://github.com/NVIDIA/cutlass) submodule at `third_party/cutlass` (header-only — nothing to build). The GPU architecture is auto-detected via `nvidia-smi`; override with `make ARCH=sm_XX` if cross-compiling.
 
@@ -321,7 +360,9 @@ src/cutlass_gemm.cu       # CUTLASS FP16 backend
 src/cublas_gemm.cu        # cuBLAS FP16 backend
 src/kernels.cu            # Custom kernels: FFT, LayerNorm, SiLU, GLU, conv, LSTM, ...
 src/mel.h                 # Custom 512-point FFT + mel filterbank
-src/wav.h                 # WAV file reader (16kHz/24kHz mono, int16/float32)
+src/wav.h                 # WAV reader (16/24/44.1 kHz mono/stereo, int16/float32)
+src/audio_resample.cpp    # FFmpeg reference, exact coefficients and output length
+src/audio_resample_cuda.cu # FFmpeg-equivalent GPU 44.1→16 kHz conversion and mixing
 src/server.h              # HTTP server + web UI (uses cpp-httplib)
 scripts/weight_format.py  # Shared FP16 tensor order and alignment
 scripts/export_weights.py # ONNX → PRKT FP16 converter (V2 / V3)

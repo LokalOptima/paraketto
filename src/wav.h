@@ -1,15 +1,20 @@
-// wav.h — WAV file reader (16kHz mono, int16 or float32, with 24kHz→16kHz resampling)
+// wav.h — WAV reader: 16/24/44.1 kHz, mono/stereo, int16/float32.
 #pragma once
 
 #include "common.h"      // fail(): read_wav throws paraketto::Error
+#include "audio_resample.h"
 
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
-#include <fstream>
+#include <limits>
 #include <string>
 #include <vector>
+#include <fcntl.h>
+#include <sys/mman.h>
+#include <sys/stat.h>
+#include <unistd.h>
 
 namespace paraketto {
 
@@ -37,19 +42,19 @@ static inline void resample_24k_to_16k(std::vector<float>& samples) {
     for (int i = 0; i < n_in; i++) {
         float sum = 0;
         for (int j = 0; j < NTAPS; j++) {
-            int idx = i - HALF + j;
+            int64_t idx = int64_t(i) - HALF + j;
             if (idx >= 0 && idx < n_in) sum += samples[idx] * FIR[j];
         }
         filtered[i] = sum;
     }
 
     // Step 2: Resample 2/3 ratio via linear interpolation (1.5 input samples per output)
-    const int n_out = n_in * 2 / 3;
+    const int n_out = int64_t(n_in) * 2 / 3;
     samples.resize(n_out);
     for (int i = 0; i < n_out; i++) {
-        float pos = i * 1.5f;
-        int idx = (int)pos;
-        float frac = pos - idx;
+        int64_t pos = int64_t(i) * 3;
+        int idx = pos / 2;
+        float frac = (pos % 2) * 0.5f;
         float a = filtered[idx];
         float b = (idx + 1 < n_in) ? filtered[idx + 1] : a;
         samples[i] = a + frac * (b - a);
@@ -65,6 +70,7 @@ struct WavData {
 // Returns false if required chunks are missing or format is unsupported.
 struct WavFmt {
     uint16_t audio_format = 0, num_channels = 0, bits_per_sample = 0;
+    uint16_t block_align = 0;
     uint32_t sample_rate = 0, data_size = 0;
     const char* data_ptr = nullptr;  // only set by memory parser
 };
@@ -73,87 +79,112 @@ struct WavFmt {
 // Returns empty WavData on unsupported format.
 static inline WavData wav_decode_samples(const WavFmt& fmt, const char* raw_data) {
     WavData wav;
+    const bool int16 = fmt.audio_format == 1 && fmt.bits_per_sample == 16;
+    const bool float32 = fmt.audio_format == 3 && fmt.bits_per_sample == 32;
+    if ((!int16 && !float32) || !raw_data || !fmt.data_size ||
+        (fmt.num_channels != 1 && fmt.num_channels != 2) ||
+        (fmt.sample_rate != 16000 && fmt.sample_rate != 24000 && fmt.sample_rate != 44100))
+        return {};
+    const size_t frame_bytes = size_t(fmt.num_channels) * (fmt.bits_per_sample / 8);
+    if (fmt.block_align != frame_bytes || fmt.data_size % frame_bytes) return {};
+    const size_t frames = fmt.data_size / frame_bytes;
+    if (frames > size_t(std::numeric_limits<int>::max())) return {};
     wav.sample_rate = fmt.sample_rate;
-    if (fmt.audio_format == 1 && fmt.bits_per_sample == 16) {
-        int n = fmt.data_size / 2; wav.samples.resize(n);
-        auto* src = (const int16_t*)raw_data;
-        for (int i = 0; i < n; i++) wav.samples[i] = src[i] / 32768.0f;
-    } else if (fmt.audio_format == 3 && fmt.bits_per_sample == 32) {
-        int n = fmt.data_size / 4; wav.samples.resize(n);
+    if (fmt.sample_rate == 44100) {
+        wav.samples = resample_44k_to_16k(raw_data, frames, fmt.num_channels, float32);
+        wav.sample_rate = 16000;
+        return wav;
+    }
+    wav.samples.resize(frames);
+    if (int16 && fmt.num_channels == 1) {
+        // Preserve the vectorizable native-mono path used by existing clips.
+        for (size_t i = 0; i < frames; ++i) {
+            int16_t sample;
+            memcpy(&sample, raw_data + i * sizeof(sample), sizeof(sample));
+            wav.samples[i] = sample / 32768.0f;
+        }
+    } else if (float32 && fmt.num_channels == 1) {
         memcpy(wav.samples.data(), raw_data, fmt.data_size);
     } else {
-        return {};
+        for (size_t i = 0; i < frames; ++i) {
+            float value = 0;
+            for (int ch = 0; ch < fmt.num_channels; ++ch) {
+                size_t offset = (i * fmt.num_channels + ch) * (fmt.bits_per_sample / 8);
+                if (int16) {
+                    int16_t sample;
+                    memcpy(&sample, raw_data + offset, sizeof(sample));
+                    value += sample / 32768.0f;
+                } else {
+                    float sample;
+                    memcpy(&sample, raw_data + offset, sizeof(sample));
+                    value += sample;
+                }
+            }
+            wav.samples[i] = value / fmt.num_channels;
+        }
     }
     if (wav.sample_rate == 24000) { resample_24k_to_16k(wav.samples); wav.sample_rate = 16000; }
     return wav;
 }
 
-static inline WavData read_wav(const std::string& path) {
-    std::ifstream f(path, std::ios::binary);
-    if (!f) fail("Cannot open WAV: %s", path.c_str());
-
-    char riff[4]; f.read(riff, 4);
-    if (memcmp(riff, "RIFF", 4)) fail("Not RIFF: %s", path.c_str());
-    uint32_t file_size; f.read((char*)&file_size, 4);
-    char wave[4]; f.read(wave, 4);
-    if (memcmp(wave, "WAVE", 4)) fail("Not WAVE: %s", path.c_str());
-
-    WavFmt fmt;
-    std::vector<char> raw_data;
-
-    while (f) {
-        char id[4]; uint32_t sz;
-        if (!f.read(id, 4) || !f.read((char*)&sz, 4)) break;
-        if (sz == 0) break;  // malformed chunk
-        if (!memcmp(id, "fmt ", 4)) {
-            f.read((char*)&fmt.audio_format, 2); f.read((char*)&fmt.num_channels, 2);
-            f.read((char*)&fmt.sample_rate, 4);
-            f.seekg(6, std::ios::cur);  // skip byte_rate + block_align
-            f.read((char*)&fmt.bits_per_sample, 2);
-            if (sz > 16) f.seekg(sz - 16, std::ios::cur);
-        } else if (!memcmp(id, "data", 4)) {
-            if (sz > 512 * 1024 * 1024) fail("WAV data chunk too large: %u bytes", sz);
-            fmt.data_size = sz; raw_data.resize(sz); f.read(raw_data.data(), sz);
-        } else {
-            f.seekg(sz, std::ios::cur);
-        }
-        if (sz & 1) f.seekg(1, std::ios::cur);  // WAV chunks are padded to even byte boundaries
-    }
-
-    if (fmt.num_channels != 1) fail("Need mono, got %d ch", fmt.num_channels);
-    if (fmt.sample_rate != 16000 && fmt.sample_rate != 24000) fail("Need 16kHz (or 24kHz), got %dHz: %s\n(resample with: ffmpeg -i input.wav -ar 16000 output.wav)", fmt.sample_rate, path.c_str());
-
-    WavData wav = wav_decode_samples(fmt, raw_data.data());
-    if (wav.samples.empty()) fail("Unsupported fmt=%d bits=%d", fmt.audio_format, fmt.bits_per_sample);
-    return wav;
-}
-
 static inline WavData read_wav_from_memory(const char* buf, size_t len) {
-    if (len < 44) return {};
+    if (!buf || len < 44) return {};
     if (memcmp(buf, "RIFF", 4) || memcmp(buf + 8, "WAVE", 4)) return {};
-
+    uint32_t riff_size;
+    memcpy(&riff_size, buf + 4, sizeof(riff_size));
+    const uint64_t end = uint64_t(riff_size) + 8;
+    if (end > len || end < 44) return {};
     WavFmt fmt;
-
+    bool have_fmt = false, have_data = false;
     size_t pos = 12;
-    while (pos + 8 <= len) {
+    while (pos < end) {
+        if (end - pos < 8) return {};
         const char* id = buf + pos;
         uint32_t sz; memcpy(&sz, buf + pos + 4, 4);
         pos += 8;
-        if (sz == 0 || pos + sz > len + 8) break;  // malformed chunk
-        if (!memcmp(id, "fmt ", 4) && pos + 16 <= len) {
+        if (sz > end - pos) return {};
+        if (!memcmp(id, "fmt ", 4)) {
+            if (have_fmt || sz < 16) return {};
+            have_fmt = true;
             memcpy(&fmt.audio_format, buf + pos, 2);
             memcpy(&fmt.num_channels, buf + pos + 2, 2);
             memcpy(&fmt.sample_rate, buf + pos + 4, 4);
+            memcpy(&fmt.block_align, buf + pos + 12, 2);
             memcpy(&fmt.bits_per_sample, buf + pos + 14, 2);
         } else if (!memcmp(id, "data", 4)) {
+            if (have_data) return {};
+            have_data = true;
             fmt.data_size = sz; fmt.data_ptr = buf + pos;
-            if (pos + sz > len) fmt.data_size = len - pos;
         }
-        pos += (sz + 1) & ~(size_t)1;  // WAV chunks are padded to even byte boundaries
+        pos += size_t(sz) + (sz & 1); // RIFF chunks are padded to even bytes.
+        if (pos > end) return {};
     }
-
-    if (!fmt.data_ptr || fmt.num_channels != 1 || (fmt.sample_rate != 16000 && fmt.sample_rate != 24000)) return {};
+    if (!have_fmt || !have_data) return {};
     return wav_decode_samples(fmt, fmt.data_ptr);
+}
+
+static inline WavData read_wav(const std::string& path) {
+    // Map the original PCM rather than allocate/copy multi-hour stereo input.
+    // The converter processes bounded blocks; only the 16 kHz mono output
+    // needs a full-size allocation. The original recording is never modified.
+    int fd = open(path.c_str(), O_RDONLY);
+    if (fd < 0) fail("Cannot open WAV: %s", path.c_str());
+    struct stat st;
+    if (fstat(fd, &st) || st.st_size < 44) {
+        close(fd);
+        fail("Invalid WAV: %s", path.c_str());
+    }
+    struct Mapping {
+        void* data;
+        size_t size;
+        ~Mapping() { if (data != MAP_FAILED) munmap(data, size); }
+    } mapping{mmap(nullptr, size_t(st.st_size), PROT_READ, MAP_PRIVATE, fd, 0), size_t(st.st_size)};
+    close(fd);
+    if (mapping.data == MAP_FAILED) fail("Cannot map WAV: %s", path.c_str());
+    auto wav = read_wav_from_memory(static_cast<const char*>(mapping.data), mapping.size);
+    if (wav.sample_rate != 16000)
+        fail("Invalid WAV (need 16/24/44.1 kHz mono or stereo, int16/float32): %s", path.c_str());
+    return wav;
 }
 
 } // namespace paraketto

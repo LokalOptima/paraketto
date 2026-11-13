@@ -102,10 +102,22 @@ static void run_server(PipelineT& pipeline,
             return;
         }
         const auto& file = req.get_file_value("file");
-        auto wav = read_wav_from_memory(file.content.data(), file.content.size());
+        // Bound concurrent conversion buffers and keep each response's stage
+        // timings associated with its own inference before unlocking.
+        std::lock_guard<std::mutex> lock(mtx);
+        WavData wav;
+        auto t_load = std::chrono::high_resolution_clock::now();
+        try {
+            wav = read_wav_from_memory(file.content.data(), file.content.size());
+        } catch (const Error& e) {
+            res.status = 500;
+            res.set_content("{\"error\":\"" + json_escape(e.what()) + "\"}", "application/json");
+            return;
+        }
+        auto t_loaded = std::chrono::high_resolution_clock::now();
         if (wav.samples.empty()) {
             res.status = 400;
-            res.set_content("{\"error\":\"invalid WAV (need 16kHz mono, int16/float32)\"}", "application/json");
+            res.set_content("{\"error\":\"invalid WAV (need 16/24/44.1 kHz mono or stereo, int16/float32)\"}", "application/json");
             return;
         }
 
@@ -113,7 +125,6 @@ static void run_server(PipelineT& pipeline,
         auto t0 = std::chrono::high_resolution_clock::now();
         std::string text;
         try {
-            std::lock_guard<std::mutex> lock(mtx);
             text = pipeline.transcribe(wav.samples.data(), wav.samples.size());
         } catch (const Error& e) {
             // The server has one model and no way to carry on without it:
@@ -133,6 +144,7 @@ static void run_server(PipelineT& pipeline,
         std::string body = "{\"text\":\"" + json_escape(text) + "\"";
         body += ",\"audio_duration_s\":" + std::to_string(audio_dur) +
             ",\"inference_time_s\":" + std::to_string(elapsed) +
+            ",\"audio_load_time_s\":" + std::to_string(std::chrono::duration<double>(t_loaded - t_load).count()) +
             ",\"mel_ms\":" + std::to_string(pipeline.last_mel_ms) +
             ",\"enc_ms\":" + std::to_string(pipeline.last_enc_ms) +
             ",\"dec_ms\":" + std::to_string(pipeline.last_dec_ms);

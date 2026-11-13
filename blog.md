@@ -3146,3 +3146,56 @@ all six CLI selector cases and both Ultra converter tests pass. The regression
 benchmark's help command and multilingual normalizer still work. The changed
 Python files compile, and a 44.1-to-16 kHz soxr resampling smoke check passes
 with librosa absent from the synchronized environment.
+
+## 2026-11-13 — Accept recorder WAVs with FFmpeg-equivalent GPU resampling
+
+The CLI and HTTP upload path now accept mono/stereo 44.1 kHz int16 and float32
+WAVs directly. CUDA filtering matches the installed FFmpeg library's coefficients,
+floating-point accumulation order, boundary reflection, and 16-bit rounding.
+Stereo channels are resampled separately before mixing, matching FFmpeg's order;
+mixing first caused one-unit PCM differences despite mathematical linearity.
+The public FFmpeg API supplies coefficients through isolated impulse responses,
+cached once per process, and determines the exact final output length from a
+small phase-aligned suffix. All samples of normal recordings are filtered on
+the GPU. Inputs shorter than 4096 frames use the CPU reference. Unsupported
+filter defaults are rejected rather than silently using an approximate filter.
+GPU staging stays below 50 MiB even for stereo float32, independently of total
+recording length. Buffers and streams are local to each conversion and released
+on success or failure.
+
+The WAV reader maps files instead of copying their complete PCM payload, which
+removes the old 512 MiB input ceiling without allocating a multi-gigabyte float
+copy of stereo source audio. Disk and upload parsing now share bounds checks and
+reject truncated chunks or incomplete PCM frames before conversion. Existing
+16/24 kHz mono processing stays on the CPU; stereo is also accepted at those
+rates. The 24 kHz resampler uses wide integer positions to avoid overflow and
+float-position drift now that larger files are accepted. Pipeline::transcribe
+still takes 16 kHz mono. Both Make backends and the CMake library include the new
+sources and link libswresample/libavutil. The FFmpeg executable is required for
+reference tests, not at inference runtime. The original 24 kHz CPU filter remains
+unchanged apart from its wide indexing; it is not claimed to match FFmpeg.
+
+Measured both matching paths on the same 9,754-second stereo int16 recording,
+including output allocation, GPU transfers, synchronization and cleanup.
+Three interleaved runs gave medians of 1.905 s for CPU libswresample and 0.429 s
+for CUDA, a 4.4x conversion speedup. Every output sample matched in each run.
+CUDA context initialization took 0.231 s separately; normal transcription has
+already initialized it for the model. The full GPU output also matches the
+FFmpeg command's 156,066,610 PCM samples byte-for-byte, SHA-256
+58d9dbbb91a2247e7193734a117dd3fc958ab2f997a964ca2c6293a2070171f7.
+The retained benchmark rejects any output mismatch. CLI audio-load timing and
+HTTP audio_load_time_s expose conversion cost separately from inference.
+The final full V2 CLI took 6.97 s median (6.93–7.00 s across three runs),
+1,400x real time including startup, loading and conversion. Each transcript
+was byte-identical to the same binary processing the FFmpeg-converted WAV.
+
+Validation includes command-level exact comparisons for random int16/float32
+mono/stereo PCM, fractional tails, the short-input threshold, clipping, silence,
+impulses, tones and multiple GPU blocks. Native WAV/parser tests cover every
+supported rate/format/channel combination and malformed/truncated inputs.
+The engineering checklist now requires preserving the reference's stereo
+mixing/resampling order. A second check catches zero-phase Nyquist test tones
+that can vanish at output sample positions without any anti-alias filtering.
+All 93 generated command-level equivalence cases pass, as do host ASan/UBSan
+checks (protect_shadow_gap=0 for CUDA's mappings), CUDA memcheck, both Make
+backends, the CMake executable, selector tests and concurrent HTTP uploads.

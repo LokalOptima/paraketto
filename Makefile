@@ -82,11 +82,14 @@ weights-export: scripts/export_weights.py
 src/kernels.o: src/kernels.cu src/kernels.h src/common.h
 	$(NVCC) $(NVFLAGS) -arch=$(ARCH) -c $< -o $@
 
-SHARED_HEADERS = src/paraketto.h src/model_selection.h src/common.h src/wav.h src/mel.h src/vocab.h src/server.h src/web_ui.h src/gpu_status.h
+SHARED_HEADERS = src/paraketto.h src/model_selection.h src/common.h src/wav.h src/audio_resample.h src/mel.h src/vocab.h src/server.h src/web_ui.h src/gpu_status.h
 
 # Shared CUDA backend flags
 CUDA_CXXFLAGS = -std=c++17 -O3 -march=native -flto=auto -Wno-deprecated-declarations -I$(CUDA_HOME)/include -Ithird_party -Isrc
 CUDA_LDFLAGS  = -flto=auto -L$(CUDA_HOME)/lib64 -lcudart -lpthread -ldl
+AUDIO_CFLAGS = $(shell pkg-config --cflags libswresample libavutil)
+AUDIO_LIBS = $(shell pkg-config --libs libswresample libavutil)
+AUDIO_GPU = src/audio_resample_cuda.o
 CUTLASS_INC   = -Ithird_party/cutlass/include -Ithird_party/cutlass/tools/util/include
 
 # Friendly error when the CUTLASS submodule hasn't been initialized
@@ -94,6 +97,13 @@ third_party/cutlass/include:
 	@echo "ERROR: CUTLASS submodule missing. Run: git submodule update --init third_party/cutlass"; exit 1
 src/weights.o: src/weights.cpp src/model_defs.h src/common.h
 	$(CXX) $(CUDA_CXXFLAGS) -I$(CUDA_HOME)/include -c $< -o $@
+
+src/audio_resample.o: src/audio_resample.cpp src/audio_resample.h src/common.h
+	pkg-config --exists libswresample libavutil
+	$(CXX) $(CUDA_CXXFLAGS) $(AUDIO_CFLAGS) -c $< -o $@
+
+src/audio_resample_cuda.o: src/audio_resample_cuda.cu src/audio_resample.h src/common.h
+	$(NVCC) $(NVFLAGS) -arch=$(ARCH) -c $< -o $@
 
 
 
@@ -103,15 +113,15 @@ CONFORMER_DEPS = src/paraketto_cuda.cpp src/conformer.cpp src/conformer.h src/mo
 src/cutlass_gemm.o: src/cutlass_gemm.cu src/gemm.h src/kernels.h src/common.h | third_party/cutlass/include
 	$(NVCC) $(NVFLAGS) -arch=$(ARCH) $(CUTLASS_INC) -c $< -o $@
 
-paraketto.cuda: $(CONFORMER_DEPS) src/weights.o src/kernels.o src/cutlass_gemm.o
-	$(CXX) $(CUDA_CXXFLAGS) -DBACKEND_NAME='"CUTLASS FP16"' src/paraketto_cuda.cpp src/conformer.cpp src/weights.o src/kernels.o src/cutlass_gemm.o $(CUDA_LDFLAGS) -o $@
+paraketto.cuda: $(CONFORMER_DEPS) src/weights.o src/kernels.o src/cutlass_gemm.o src/audio_resample.o $(AUDIO_GPU)
+	$(CXX) $(CUDA_CXXFLAGS) -DBACKEND_NAME='"CUTLASS FP16"' src/paraketto_cuda.cpp src/conformer.cpp src/weights.o src/kernels.o src/cutlass_gemm.o src/audio_resample.o $(AUDIO_GPU) $(CUDA_LDFLAGS) $(AUDIO_LIBS) -o $@
 
 # cuBLAS GEMM backend (faster on some shapes, requires libcublas)
 src/cublas_gemm.o: src/cublas_gemm.cu src/gemm.h src/kernels.h src/common.h
 	$(NVCC) $(NVFLAGS) -arch=$(ARCH) -c $< -o $@
 
-paraketto.cublas: $(CONFORMER_DEPS) src/weights.o src/kernels.o src/cublas_gemm.o
-	$(CXX) $(CUDA_CXXFLAGS) -DBACKEND_NAME='"cuBLAS FP16"' src/paraketto_cuda.cpp src/conformer.cpp src/weights.o src/kernels.o src/cublas_gemm.o $(CUDA_LDFLAGS) -lcublas -lcublasLt -o $@
+paraketto.cublas: $(CONFORMER_DEPS) src/weights.o src/kernels.o src/cublas_gemm.o src/audio_resample.o $(AUDIO_GPU)
+	$(CXX) $(CUDA_CXXFLAGS) -DBACKEND_NAME='"cuBLAS FP16"' src/paraketto_cuda.cpp src/conformer.cpp src/weights.o src/kernels.o src/cublas_gemm.o src/audio_resample.o $(AUDIO_GPU) $(CUDA_LDFLAGS) $(AUDIO_LIBS) -lcublas -lcublasLt -o $@
 
 # Convert existing weight files to current format (run once after updating)
 repack: $(WEIGHTS)
@@ -142,6 +152,7 @@ clean:
 	rm -f bench_ff2 bench_gemm bench_splitk bench_tiles
 	rm -f src/*.o
 	rm -f scratch/test_cublas_fallback scratch/test_model_selection
+	rm -f scratch/test_audio_resample scratch/dump_audio scratch/bench_audio_resample
 
 .PHONY: test-model-selection test-model-selection-cli
 test-model-selection: scratch/test_model_selection
@@ -153,3 +164,20 @@ scratch/test_model_selection: tests/test_model_selection.cpp src/model_selection
 
 test-model-selection-cli: paraketto.cuda
 	uv run --no-project python tests/test_model_selection_cli.py
+
+.PHONY: test-audio-resample
+test-audio-resample: scratch/test_audio_resample scratch/dump_audio
+	./scratch/test_audio_resample
+	python3 tests/test_audio_ffmpeg.py
+
+scratch/test_audio_resample: tests/test_audio_resample.cpp src/wav.h src/audio_resample.h src/common.h src/audio_resample.o $(AUDIO_GPU)
+	mkdir -p scratch
+	$(CXX) $(CUDA_CXXFLAGS) $< src/audio_resample.o $(AUDIO_GPU) $(CUDA_LDFLAGS) $(AUDIO_LIBS) -o $@
+
+scratch/dump_audio: tests/dump_audio.cpp src/wav.h src/audio_resample.h src/common.h src/audio_resample.o $(AUDIO_GPU)
+	mkdir -p scratch
+	$(CXX) $(CUDA_CXXFLAGS) $< src/audio_resample.o $(AUDIO_GPU) $(CUDA_LDFLAGS) $(AUDIO_LIBS) -o $@
+
+scratch/bench_audio_resample: tests/bench_audio_resample.cpp src/audio_resample.h src/common.h src/audio_resample.o $(AUDIO_GPU)
+	mkdir -p scratch
+	$(CXX) $(CUDA_CXXFLAGS) $(AUDIO_CFLAGS) $< src/audio_resample.o $(AUDIO_GPU) $(CUDA_LDFLAGS) $(AUDIO_LIBS) -o $@
