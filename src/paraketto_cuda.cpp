@@ -44,7 +44,7 @@ static int run(int argc, char** argv) {
             "\n"
             "Speech-to-text using Paraketto (CUDA/cuBLAS backend).\n"
             "Accepts 16/24/44.1 kHz mono or stereo WAV files (int16 or float32).\n"
-            "44.1 kHz audio is converted on the GPU with FFmpeg-equivalent output.\n"
+            "24/44.1 kHz conversion selects CPU or CUDA by duration; both match FFmpeg.\n"
             "Long files (>120s) are automatically chunked at silence boundaries.\n"
             "V2/V3 weights download on first run; Ultra weights need one-time conversion.\n"
             "\n"

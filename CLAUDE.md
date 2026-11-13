@@ -11,7 +11,7 @@ No Python at runtime; Python (via uv) is only for benchmarks and weight tooling.
 - GPU arch is auto-detected from `nvidia-smi`; override with `ARCH=sm_XX`.
 - Needs the `third_party/cutlass` submodule (`git submodule update --init third_party/cutlass`).
 - Needs `pkg-config`, `libswresample-dev` and `libavutil-dev` for FFmpeg-equivalent
-  44.1 kHz GPU audio conversion. `make test-audio-resample` also needs `ffmpeg`.
+  24/44.1 kHz CPU/GPU audio conversion. `make test-audio-resample` also needs `ffmpeg`.
 - Main is FP16 only. Retired variants are preserved under `archive/2026-11-13/*` tags.
 - `CMakeLists.txt` is a secondary build for embedding `paraketto_lib` in other
   projects. Keep it in sync when adding sources.
@@ -46,6 +46,8 @@ Compilation is CPU-only and always safe.
 - Ultra converter checks: `uv run python -m unittest discover -s tests -p test_ultra_conversion.py`.
 - Selector checks: `make test-model-selection test-model-selection-cli`.
 - Forced cuBLAS fallback check: `make test-cublas-fallback`.
+- Audio dispatch calibration: `make bench-audio-dispatch` (includes transfers;
+  see README for separate first-use runs).
 - Regression testing with statistical confidence: `tests/bench_regression.py`
   (`--save baseline.json` then `--compare`; baselines are machine-specific, gitignored).
 - WER numbers in README come from these harnesses — update README tables when they change.

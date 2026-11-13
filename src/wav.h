@@ -18,49 +18,6 @@
 
 namespace paraketto {
 
-// Anti-aliasing FIR low-pass filter + linear interpolation resampler (24kHz → 16kHz).
-// 31-tap Hamming-windowed sinc, cutoff 7.5kHz @ 24kHz (-6dB at cutoff, -75dB @ 10kHz).
-static inline void resample_24k_to_16k(std::vector<float>& samples) {
-    static constexpr int NTAPS = 31;
-    static constexpr int HALF = NTAPS / 2;
-    static constexpr float FIR[NTAPS] = {
-        -1.5701712028e-03f,  1.4493850030e-03f,  1.1235023636e-03f, -4.4573699503e-03f,
-         2.5741981710e-03f,  6.9852126238e-03f, -1.3014500834e-02f,  1.1998184958e-17f,
-         2.4733691186e-02f, -2.5617997556e-02f, -1.8779901739e-02f,  6.7540830344e-02f,
-        -3.7078022474e-02f, -1.0818414642e-01f,  2.9144768982e-01f,  6.2569520132e-01f,
-         2.9144768982e-01f, -1.0818414642e-01f, -3.7078022474e-02f,  6.7540830344e-02f,
-        -1.8779901739e-02f, -2.5617997556e-02f,  2.4733691186e-02f,  1.1998184958e-17f,
-        -1.3014500834e-02f,  6.9852126238e-03f,  2.5741981710e-03f, -4.4573699503e-03f,
-         1.1235023636e-03f,  1.4493850030e-03f, -1.5701712028e-03f,
-    };
-
-    const int n_in = (int)samples.size();
-    if (n_in < NTAPS) return;
-
-    // Step 1: Apply FIR low-pass filter (anti-alias before decimation)
-    std::vector<float> filtered(n_in);
-    for (int i = 0; i < n_in; i++) {
-        float sum = 0;
-        for (int j = 0; j < NTAPS; j++) {
-            int64_t idx = int64_t(i) - HALF + j;
-            if (idx >= 0 && idx < n_in) sum += samples[idx] * FIR[j];
-        }
-        filtered[i] = sum;
-    }
-
-    // Step 2: Resample 2/3 ratio via linear interpolation (1.5 input samples per output)
-    const int n_out = int64_t(n_in) * 2 / 3;
-    samples.resize(n_out);
-    for (int i = 0; i < n_out; i++) {
-        int64_t pos = int64_t(i) * 3;
-        int idx = pos / 2;
-        float frac = (pos % 2) * 0.5f;
-        float a = filtered[idx];
-        float b = (idx + 1 < n_in) ? filtered[idx + 1] : a;
-        samples[i] = a + frac * (b - a);
-    }
-}
-
 struct WavData {
     std::vector<float> samples;
     int sample_rate = 0;
@@ -90,8 +47,8 @@ static inline WavData wav_decode_samples(const WavFmt& fmt, const char* raw_data
     const size_t frames = fmt.data_size / frame_bytes;
     if (frames > size_t(std::numeric_limits<int>::max())) return {};
     wav.sample_rate = fmt.sample_rate;
-    if (fmt.sample_rate == 44100) {
-        wav.samples = resample_44k_to_16k(raw_data, frames, fmt.num_channels, float32);
+    if (fmt.sample_rate != 16000) {
+        wav.samples = resample_to_16k(raw_data, frames, fmt.sample_rate, fmt.num_channels, float32);
         wav.sample_rate = 16000;
         return wav;
     }
@@ -123,7 +80,6 @@ static inline WavData wav_decode_samples(const WavFmt& fmt, const char* raw_data
             wav.samples[i] = value / fmt.num_channels;
         }
     }
-    if (wav.sample_rate == 24000) { resample_24k_to_16k(wav.samples); wav.sample_rate = 16000; }
     return wav;
 }
 

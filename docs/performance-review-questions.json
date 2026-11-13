@@ -98,6 +98,7 @@
   "Have you measured first-use setup costs that disappear after warming up a particular input shape?",
   "Have you ensured that GPU timing includes completion of the measured work rather than only kernel submission?",
   "Have you chosen CPU/GPU input-size dispatch thresholds from measured crossover timings that force each path and include per-call allocation, transfers, and synchronization?",
+  "Have you verified that allocator warmup does not bias CPU/GPU crossover measurements by benchmark order?",
   "Have you checked that the claimed improvement exceeds measurement noise under comparable GPU load and clock conditions?",
   "Have you included short clips, long clips, silence, quiet speech, and multilingual input in regression checks?",
   "Have you verified that tests exercise the changed implementation rather than a mock, fallback, stale binary, or skipped GPU path?",

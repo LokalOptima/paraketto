@@ -9,9 +9,6 @@
 namespace paraketto {
 namespace {
 
-constexpr int PHASES = 160;
-constexpr int TAPS = 96;
-constexpr int LEFT = 45;
 constexpr size_t BLOCK_OUTPUT = 1 << 20;
 
 template<typename T>
@@ -23,20 +20,19 @@ __global__ void decode_pcm(const T* input, float* output, int frames, int channe
     output[i] = value;
 }
 
-template<int LANES, bool FUSED>
+template<int STEP, int PHASES, int TAPS, int LANES, bool FUSED>
 __global__ void resample(const float* input, size_t input_start, size_t total_frames, int channels,
                          float* output, int output_count, size_t output_start,
                          const float* filter) {
     int i = blockIdx.x * blockDim.x + threadIdx.x;
     if (i >= output_count) return;
-    uint64_t position = uint64_t(output_start + i) * 441;
+    uint64_t position = uint64_t(output_start + i) * STEP;
     int phase = position % PHASES;
-    int64_t first = int64_t(position / PHASES) - LEFT;
+    int64_t first = int64_t(position / PHASES) - (TAPS - 1) / 2;
     float sums[LANES] = {};
     float right[LANES] = {};
     #pragma unroll
     for (int tap = 0; tap < TAPS; ++tap) {
-        if (tap >= 92) continue;
         int64_t index = first + tap;
         if (index < 0) index = -index;
         if (index >= int64_t(total_frames)) index = 2 * int64_t(total_frames) - 1 - index;
@@ -90,26 +86,27 @@ struct Buffers {
 
 } // namespace
 
-std::vector<float> resample_44k_to_16k_gpu(const void* pcm, size_t frames,
+template<int STEP, int PHASES, int TAPS>
+static std::vector<float> convert_gpu(const void* pcm, size_t frames, int rate,
                                      int channels, bool float32) {
     if (channels != 1 && channels != 2) fail("Need mono or stereo PCM");
     if (!frames) return {};
-    if (frames < 4096) return resample_44k_to_16k_cpu(pcm, frames, channels, float32);
+    if (frames < 128) fail("Forced CUDA resampling needs at least 128 frames");
     if (!pcm || frames > size_t(std::numeric_limits<int>::max()))
-        fail("44.1 kHz audio is too long or has no samples");
+        fail("Audio is too long or has no samples");
     const size_t frame_bytes = channels * (float32 ? sizeof(float) : sizeof(int16_t));
     // Query the reference's exact flush length at a phase-aligned tail. Only
     // this small suffix is processed on the CPU; every output sample is GPU-filtered.
-    size_t tail_start = ((frames - 4096) / 441) * 441;
-    auto tail = resample_44k_to_16k_cpu(static_cast<const char*>(pcm) + tail_start * frame_bytes,
-                                       frames - tail_start, channels, float32);
-    const size_t output_count = tail_start * 160 / 441 + tail.size();
+    size_t tail_start = frames > 4096 ? ((frames - 4096) / STEP) * STEP : 0;
+    auto tail = resample_to_16k_cpu(static_cast<const char*>(pcm) + tail_start * frame_bytes,
+                                       frames - tail_start, rate, channels, float32);
+    const size_t output_count = tail_start * PHASES / STEP + tail.size();
     std::vector<float> output(output_count);
     const size_t block_output = std::min(output_count, BLOCK_OUTPUT);
-    const size_t max_input = (block_output * 441 + 159) / 160 + 2 * TAPS;
+    const size_t max_input = (block_output * STEP + PHASES - 1) / PHASES + 2 * TAPS;
     // Immutable host coefficients are shared safely; device storage remains
     // per conversion so threads/devices cannot invalidate each other's state.
-    const auto& reference = ffmpeg_audio_filter();
+    const auto& reference = ffmpeg_audio_filter(rate);
     const auto& filter = reference.coefficients;
     Buffers buffers;
     CUDA_CHECK(cudaStreamCreateWithFlags(&buffers.stream, cudaStreamNonBlocking));
@@ -121,9 +118,9 @@ std::vector<float> resample_44k_to_16k_gpu(const void* pcm, size_t frames,
                                cudaMemcpyHostToDevice, buffers.stream));
     for (size_t pos = 0; pos < output_count; pos += block_output) {
         int count = int(std::min(block_output, output_count - pos));
-        size_t center = uint64_t(pos) * 441 / 160;
+        size_t center = uint64_t(pos) * STEP / PHASES;
         size_t begin = center > TAPS ? center - TAPS : 0;
-        size_t end = std::min(frames, uint64_t(pos + count - 1) * 441 / 160 + TAPS);
+        size_t end = std::min(frames, uint64_t(pos + count - 1) * STEP / PHASES + TAPS);
         int input_count = int(end - begin);
         CUDA_CHECK(cudaMemcpyAsync(buffers.raw, static_cast<const char*>(pcm) + begin * frame_bytes,
                                    size_t(input_count) * frame_bytes, cudaMemcpyHostToDevice, buffers.stream));
@@ -135,21 +132,28 @@ std::vector<float> resample_44k_to_16k_gpu(const void* pcm, size_t frames,
                 static_cast<const int16_t*>(buffers.raw), buffers.decoded, input_count, channels);
         CUDA_CHECK(cudaGetLastError());
         if (reference.lanes == 8 && reference.fused)
-            resample<8, true><<<(count + 255) / 256, 256, 0, buffers.stream>>>(buffers.decoded, begin, frames, channels, buffers.output, count, pos, buffers.filter);
+            resample<STEP, PHASES, TAPS, 8, true><<<(count + 255) / 256, 256, 0, buffers.stream>>>(buffers.decoded, begin, frames, channels, buffers.output, count, pos, buffers.filter);
         else if (reference.lanes == 8)
-            resample<8, false><<<(count + 255) / 256, 256, 0, buffers.stream>>>(buffers.decoded, begin, frames, channels, buffers.output, count, pos, buffers.filter);
+            resample<STEP, PHASES, TAPS, 8, false><<<(count + 255) / 256, 256, 0, buffers.stream>>>(buffers.decoded, begin, frames, channels, buffers.output, count, pos, buffers.filter);
         else if (reference.lanes == 4 && reference.fused)
-            resample<4, true><<<(count + 255) / 256, 256, 0, buffers.stream>>>(buffers.decoded, begin, frames, channels, buffers.output, count, pos, buffers.filter);
+            resample<STEP, PHASES, TAPS, 4, true><<<(count + 255) / 256, 256, 0, buffers.stream>>>(buffers.decoded, begin, frames, channels, buffers.output, count, pos, buffers.filter);
         else if (reference.lanes == 4)
-            resample<4, false><<<(count + 255) / 256, 256, 0, buffers.stream>>>(buffers.decoded, begin, frames, channels, buffers.output, count, pos, buffers.filter);
+            resample<STEP, PHASES, TAPS, 4, false><<<(count + 255) / 256, 256, 0, buffers.stream>>>(buffers.decoded, begin, frames, channels, buffers.output, count, pos, buffers.filter);
         else
-            resample<2, false><<<(count + 255) / 256, 256, 0, buffers.stream>>>(buffers.decoded, begin, frames, channels, buffers.output, count, pos, buffers.filter);
+            resample<STEP, PHASES, TAPS, 2, false><<<(count + 255) / 256, 256, 0, buffers.stream>>>(buffers.decoded, begin, frames, channels, buffers.output, count, pos, buffers.filter);
         CUDA_CHECK(cudaGetLastError());
         CUDA_CHECK(cudaMemcpyAsync(output.data() + pos, buffers.output, size_t(count) * sizeof(float),
                                    cudaMemcpyDeviceToHost, buffers.stream));
         CUDA_CHECK(cudaStreamSynchronize(buffers.stream));
     }
     return output;
+}
+
+std::vector<float> resample_to_16k_gpu(const void* pcm, size_t frames, int rate,
+                                      int channels, bool float32) {
+    if (rate == 24000) return convert_gpu<3, 2, 50>(pcm, frames, rate, channels, float32);
+    if (rate == 44100) return convert_gpu<441, 160, 92>(pcm, frames, rate, channels, float32);
+    fail("Need 24 or 44.1 kHz PCM");
 }
 
 } // namespace paraketto

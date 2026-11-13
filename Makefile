@@ -152,7 +152,7 @@ clean:
 	rm -f bench_ff2 bench_gemm bench_splitk bench_tiles
 	rm -f src/*.o
 	rm -f scratch/test_cublas_fallback scratch/test_model_selection
-	rm -f scratch/test_audio_resample scratch/dump_audio scratch/bench_audio_resample
+	rm -f scratch/test_audio_resample scratch/dump_audio scratch/bench_audio_resample scratch/bench_audio_dispatch
 
 .PHONY: test-model-selection test-model-selection-cli
 test-model-selection: scratch/test_model_selection
@@ -172,12 +172,21 @@ test-audio-resample: scratch/test_audio_resample scratch/dump_audio
 
 scratch/test_audio_resample: tests/test_audio_resample.cpp src/wav.h src/audio_resample.h src/common.h src/audio_resample.o $(AUDIO_GPU)
 	mkdir -p scratch
-	$(CXX) $(CUDA_CXXFLAGS) $< src/audio_resample.o $(AUDIO_GPU) $(CUDA_LDFLAGS) $(AUDIO_LIBS) -o $@
+	$(CXX) $(CUDA_CXXFLAGS) $< src/audio_resample.o $(AUDIO_GPU) $(CUDA_LDFLAGS) $(AUDIO_LIBS) -Wl,--wrap=cudaStreamCreateWithFlags -o $@
 
 scratch/dump_audio: tests/dump_audio.cpp src/wav.h src/audio_resample.h src/common.h src/audio_resample.o $(AUDIO_GPU)
 	mkdir -p scratch
 	$(CXX) $(CUDA_CXXFLAGS) $< src/audio_resample.o $(AUDIO_GPU) $(CUDA_LDFLAGS) $(AUDIO_LIBS) -o $@
 
 scratch/bench_audio_resample: tests/bench_audio_resample.cpp src/audio_resample.h src/common.h src/audio_resample.o $(AUDIO_GPU)
+	mkdir -p scratch
+	$(CXX) $(CUDA_CXXFLAGS) $(AUDIO_CFLAGS) $< src/audio_resample.o $(AUDIO_GPU) $(CUDA_LDFLAGS) $(AUDIO_LIBS) -o $@
+
+.PHONY: bench-audio-dispatch
+bench-audio-dispatch: scratch/bench_audio_dispatch
+	nvidia-smi
+	./scratch/bench_audio_dispatch
+
+scratch/bench_audio_dispatch: tests/bench_audio_dispatch.cpp src/audio_resample.h src/common.h src/audio_resample.o $(AUDIO_GPU)
 	mkdir -p scratch
 	$(CXX) $(CUDA_CXXFLAGS) $(AUDIO_CFLAGS) $< src/audio_resample.o $(AUDIO_GPU) $(CUDA_LDFLAGS) $(AUDIO_LIBS) -o $@

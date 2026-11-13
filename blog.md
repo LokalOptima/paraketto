@@ -3199,3 +3199,49 @@ that can vanish at output sample positions without any anti-alias filtering.
 All 93 generated command-level equivalence cases pass, as do host ASan/UBSan
 checks (protect_shadow_gap=0 for CUDA's mappings), CUDA memcheck, both Make
 backends, the CMake executable, selector tests and concurrent HTTP uploads.
+
+## 2026-11-13 — Measured CPU/CUDA audio dispatch
+
+Audio conversion now selects CPU or CUDA by input duration, rate, channel count,
+PCM format and coefficient-cache state. Native 16 kHz still bypasses resampling.
+The shared FFmpeg-equivalent CUDA implementation now also handles 24 kHz using
+its 50-tap, two-phase filter. The old 24 kHz FIR/interpolation implementation is
+removed, so both sides of every duration cutoff produce the same FFmpeg PCM.
+The 44.1 kHz path retains its 92-tap, 160-phase filter and reference mixing order.
+
+On the i7-12700 / RTX 5070 Ti, warm CUDA cutoffs are 2.25 s for 24 kHz mono,
+1.25 s for 24 kHz stereo, 1.25 s for 44.1 kHz mono, and 0.625/0.75 s for
+44.1 kHz int16/float32 stereo. First-use thresholds are respectively 6, 3, 10,
+and 2.5 seconds, accounting for coefficient extraction and lazy CUDA loading.
+These are hardware-tuned defaults, with no runtime calibration cost. CPU calls
+do not initialize GPU coefficients; the cutoff drops after the first CUDA use
+of each rate. Compact, coprime impulse spacing reduces 44.1 kHz coefficient
+extraction from roughly 1.9 ms to 0.3 ms without changing any coefficients.
+
+The retained `bench-audio-dispatch` target forces CPU, CUDA and automatic paths,
+checks every result against the CPU reference, and measures allocation, both
+transfers, synchronization and cleanup. The 136-case warm sweep covers both
+rates, formats and channel counts, with 101 interleaved repetitions near the
+crossovers. Representative large allocations are warmed before the sweep:
+without this, glibc's adaptive mmap threshold biased early cases by benchmark
+order. First-use comparisons run each backend in a separate fresh process,
+with three repetitions per candidate duration. CUDA context creation is excluded
+because the transcription pipeline already initializes it. Measurements use a
+performance core and were repeated after unrelated CPU compilation finished.
+
+For one minute of mono int16 audio, the final warm measurements were 2.765 ms
+CPU versus 0.977 ms CUDA at 24 kHz. At 44.1 kHz stereo, the same duration took
+10.743 ms CPU versus 1.865 ms CUDA. Near a cutoff, normal clock and scheduling
+variation can change the winner; the README records the measured policy and
+commands for recalibrating on other hardware.
+
+Validation: 212 command-level FFmpeg comparisons cover both input rates, random
+PCM, fractional tails, clipping, tones, impulses, silence and multiple GPU
+blocks. Native tests intercept actual CUDA stream creation to verify first-use
+and warm dispatch, and compare samples immediately around each cutoff. Both
+Make backends and the CMake embedding executable build successfully. CUDA
+memcheck reports zero errors. All 156,066,610 samples of the original recording
+still match the FFmpeg reference, SHA-256
+58d9dbbb91a2247e7193734a117dd3fc958ab2f997a964ca2c6293a2070171f7.
+The performance checklist now also checks allocator warmup bias in crossover
+benchmarks.

@@ -8,7 +8,7 @@ Speech-to-text inference for NVIDIA's [Parakeet TDT 0.6B](https://huggingface.co
 
 - **V2**, **V3** and **Ultra** — select architecture and weights with `--model v2|v3|ultra`
 - Batch 1, up to approximately 1400x real-time in the recorded V2 benchmarks below
-- Custom CUDA/CUTLASS inference; FFmpeg-equivalent GPU conversion for 44.1 kHz audio
+- Custom CUDA/CUTLASS inference; FFmpeg-equivalent CPU/GPU conversion for 24/44.1 kHz audio
 - Long audio support — files >120s auto-split at silence boundaries
 - Low VRAM: approximately 1.8 GB
 - ~240ms warm startup
@@ -127,20 +127,34 @@ make paraketto.cuda              # CUTLASS backend (no cuBLAS)
 ./paraketto.cuda audio.wav       # auto-downloads weights on first run (~1.2 GB)
 ```
 
-44.1 kHz recorder WAVs can be passed directly, including stereo int16 files.
-CUDA kernels reproduce the installed FFmpeg resampler's filtering, stereo mixing
-order, reflection at boundaries, and int16 rounding. The result matches
-`ffmpeg -i input.wav -ac 1 -ar 16000 -c:a pcm_s16le output.wav`. FFmpeg's public
-API supplies exact coefficients once per process and the output length from a
-small phase-aligned tail; filtering and mixing run on the GPU. Inputs shorter
-than 4096 frames (about 93 ms) use the CPU reference. Conversion stages bounded
-blocks (under 50 MiB of GPU workspace even for stereo float32), so multi-hour
-RIFF WAVs need no full-size GPU allocation or temporary converted file.
-Int16 and float32 PCM are supported. Existing 16/24 kHz processing is preserved;
-24 kHz still uses its original CPU filter, not the FFmpeg-equivalent GPU path.
-The library's
-`read_wav` and `read_wav_from_memory` return 16 kHz mono samples;
-`Pipeline::transcribe` still expects that normalized format.
+24 and 44.1 kHz WAVs can be passed directly, including mono/stereo int16 and
+float32 PCM. Both the CPU and CUDA paths match
+`ffmpeg -i input.wav -ac 1 -ar 16000 -c:a pcm_s16le output.wav` exactly in the
+reference tests: filtering, mixing order, boundaries, sample count and rounding.
+24 kHz now uses this FFmpeg-equivalent converter instead of the older FIR filter.
+16 kHz keeps its native decoding path and needs no resampling.
+
+Conversion automatically selects CPU for short inputs and CUDA for longer inputs.
+The cutoffs below are tuned to the i7-12700 / RTX 5070 Ti, including per-call
+allocation, transfers, synchronization and cleanup. CUDA starts at the listed
+duration; first-use cutoffs include coefficient extraction and lazy kernel loading.
+The CUDA context is already initialized by the inference pipeline.
+
+| Input | First CUDA use, per rate | Warm int16 | Warm float32 |
+|---|---:|---:|---:|
+| 24 kHz mono | 6 s | 2.25 s | 2.25 s |
+| 24 kHz stereo | 3 s | 1.25 s | 1.25 s |
+| 44.1 kHz mono | 10 s | 1.25 s | 1.25 s |
+| 44.1 kHz stereo | 2.5 s | 0.625 s | 0.75 s |
+
+These are measured defaults, not a guarantee across different hardware or load.
+There is no runtime calibration penalty for short clips. FFmpeg's public API
+supplies exact coefficients once per rate and the output length from a small
+phase-aligned tail; CUDA filters and mixes every output sample on the GPU.
+Conversion stages bounded blocks (under 50 MiB of GPU workspace even for stereo
+float32), so multi-hour RIFF WAVs need no full-size GPU allocation or temporary
+converted file. The library's `read_wav` and `read_wav_from_memory` return 16 kHz
+mono samples; `Pipeline::transcribe` expects that normalized format.
 
 The CLI reports `audio load/convert` separately from inference. The HTTP API
 also returns `audio_load_time_s` alongside `inference_time_s`. Process startup,
@@ -151,7 +165,18 @@ The executable is needed only for command-level equivalence tests:
 
 ```bash
 make test-audio-resample  # requires ffmpeg for byte-for-byte reference comparisons
+make bench-audio-dispatch # forced CPU, forced CUDA, and automatic; both input rates
 python3 tests/bench_audio_resample.py recorder-44k-stereo.wav
+```
+
+For first-use timing, run each backend in a separate process so one cannot warm
+the other's allocator or coefficients. Arguments are backend, rate, channels,
+float32 (0/1), and duration in seconds; the warmed benchmark also verifies that
+automatic, forced CPU and forced CUDA output samples are identical:
+
+```bash
+./scratch/bench_audio_dispatch cpu 44100 2 0 2.5
+./scratch/bench_audio_dispatch gpu 44100 2 0 2.5
 ```
 
 On the RTX 5070 Ti test machine, conversion of a 9,754-second stereo int16
@@ -362,7 +387,7 @@ src/kernels.cu            # Custom kernels: FFT, LayerNorm, SiLU, GLU, conv, LST
 src/mel.h                 # Custom 512-point FFT + mel filterbank
 src/wav.h                 # WAV reader (16/24/44.1 kHz mono/stereo, int16/float32)
 src/audio_resample.cpp    # FFmpeg reference, exact coefficients and output length
-src/audio_resample_cuda.cu # FFmpeg-equivalent GPU 44.1→16 kHz conversion and mixing
+src/audio_resample_cuda.cu # FFmpeg-equivalent GPU 24/44.1→16 kHz conversion and mixing
 src/server.h              # HTTP server + web UI (uses cpp-httplib)
 scripts/weight_format.py  # Shared FP16 tensor order and alignment
 scripts/export_weights.py # ONNX → PRKT FP16 converter (V2 / V3)
