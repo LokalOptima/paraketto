@@ -8,14 +8,14 @@ Speech-to-text inference for NVIDIA's [Parakeet TDT 0.6B](https://huggingface.co
 
 - **V2**, **V3** and **Ultra** — select architecture and weights with `--model v2|v3|ultra`
 - Batch 1, up to approximately 1400x real-time in the recorded V2 benchmarks below
-- Custom CUDA/CUTLASS inference; FFmpeg-equivalent CPU/GPU conversion for 24/44.1 kHz audio
+- Custom CUDA/CUTLASS inference; FFmpeg-equivalent CPU/GPU conversion for 24/44.1/48 kHz audio
 - Long audio support — files >120s auto-split at silence boundaries
 - Low VRAM: approximately 1.8 GB
 - ~240ms warm startup
 - Builtin HTTP server with web UI (microphone + file upload)
 
 ```
-WAV (16/24/44.1 kHz mono/stereo) → 16 kHz mono → mel spectrogram → conformer encoder → TDT greedy decoder → text
+WAV (16/24/44.1/48 kHz mono/stereo) → 16 kHz mono → mel spectrogram → conformer encoder → TDT greedy decoder → text
 ```
 
 ## Performance
@@ -127,7 +127,7 @@ make paraketto.cuda              # CUTLASS backend (no cuBLAS)
 ./paraketto.cuda audio.wav       # auto-downloads weights on first run (~1.2 GB)
 ```
 
-24 and 44.1 kHz WAVs can be passed directly, including mono/stereo int16 and
+24, 44.1 and 48 kHz WAVs can be passed directly, including mono/stereo int16 and
 float32 PCM. Both the CPU and CUDA paths match
 `ffmpeg -i input.wav -ac 1 -ar 16000 -c:a pcm_s16le output.wav` exactly in the
 reference tests: filtering, mixing order, boundaries, sample count and rounding.
@@ -146,12 +146,14 @@ The CUDA context is already initialized by the inference pipeline.
 | 24 kHz stereo | 3 s | 1.25 s | 1.25 s |
 | 44.1 kHz mono | 10 s | 1.25 s | 1.25 s |
 | 44.1 kHz stereo | 2.5 s | 0.625 s | 0.75 s |
+| 48 kHz mono | 12 s | 1.25 s | 1.25 s |
+| 48 kHz stereo | 3 s | 0.625 s | 0.75 s |
 
 These are measured defaults, not a guarantee across different hardware or load.
 There is no runtime calibration penalty for short clips. FFmpeg's public API
 supplies exact coefficients once per rate and the output length from a small
 phase-aligned tail; CUDA filters and mixes every output sample on the GPU.
-Conversion stages bounded blocks (under 50 MiB of GPU workspace even for stereo
+Conversion stages bounded blocks (under 54 MiB of GPU workspace even for stereo
 float32), so multi-hour RIFF WAVs need no full-size GPU allocation or temporary
 converted file. The library's `read_wav` and `read_wav_from_memory` return 16 kHz
 mono samples; `Pipeline::transcribe` expects that normalized format.
@@ -165,8 +167,9 @@ The executable is needed only for command-level equivalence tests:
 
 ```bash
 make test-audio-resample  # requires ffmpeg for byte-for-byte reference comparisons
-make bench-audio-dispatch # forced CPU, forced CUDA, and automatic; both input rates
+make bench-audio-dispatch # forced CPU, forced CUDA, and automatic; all three input rates
 python3 tests/bench_audio_resample.py recorder-44k-stereo.wav
+python3 tests/bench_audio_resample.py --ffmpeg obs-48k-stereo.wav
 ```
 
 For first-use timing, run each backend in a separate process so one cannot warm
@@ -177,6 +180,7 @@ automatic, forced CPU and forced CUDA output samples are identical:
 ```bash
 ./scratch/bench_audio_dispatch cpu 44100 2 0 2.5
 ./scratch/bench_audio_dispatch gpu 44100 2 0 2.5
+./scratch/bench_audio_dispatch 48000 # warm sweep for one rate
 ```
 
 On the RTX 5070 Ti test machine, conversion of a 9,754-second stereo int16
@@ -189,6 +193,19 @@ recording also matched the FFmpeg command byte-for-byte. The benchmark refuses
 to report a successful GPU comparison if any sample differs.
 The full V2 CLI took **6.97 s / 1,400× RTFx**, including startup, loading and
 conversion (median of three runs, 6.93–7.00 s).
+
+For a 7,900.779-second OBS recording at 48 kHz stereo int16, the same shared CUDA
+resampler took **0.344 s versus 1.667 s with libswresample**, a **4.9× speedup**
+(three interleaved runs pinned to a performance core, warm file cache). Its 100-tap,
+single-phase filter uses the same coefficient extraction, arithmetic, mixing and
+boundary handling as the 44.1 kHz path. All **126,412,459 output samples** matched
+the FFmpeg command exactly, including the fractional tail.
+
+With normal CPU scheduling, fresh conversion processes including startup, WAV
+reading and raw PCM writing took **0.721 s native versus 5.470 s with FFmpeg**
+(three interleaved runs, medians, warm file cache: **7.6× faster**). The `--ffmpeg`
+benchmark option checks every output byte after each pair of runs; these times
+measure conversion alone, without model loading or speech recognition.
 
 The FP16 GEMMs come from the [CUTLASS](https://github.com/NVIDIA/cutlass) submodule at `third_party/cutlass` (header-only — nothing to build). The GPU architecture is auto-detected via `nvidia-smi`; override with `make ARCH=sm_XX` if cross-compiling.
 
@@ -385,9 +402,9 @@ src/cutlass_gemm.cu       # CUTLASS FP16 backend
 src/cublas_gemm.cu        # cuBLAS FP16 backend
 src/kernels.cu            # Custom kernels: FFT, LayerNorm, SiLU, GLU, conv, LSTM, ...
 src/mel.h                 # Custom 512-point FFT + mel filterbank
-src/wav.h                 # WAV reader (16/24/44.1 kHz mono/stereo, int16/float32)
+src/wav.h                 # WAV reader (16/24/44.1/48 kHz mono/stereo, int16/float32)
 src/audio_resample.cpp    # FFmpeg reference, exact coefficients and output length
-src/audio_resample_cuda.cu # FFmpeg-equivalent GPU 24/44.1→16 kHz conversion and mixing
+src/audio_resample_cuda.cu # FFmpeg-equivalent GPU 24/44.1/48→16 kHz conversion and mixing
 src/server.h              # HTTP server + web UI (uses cpp-httplib)
 scripts/weight_format.py  # Shared FP16 tensor order and alignment
 scripts/export_weights.py # ONNX → PRKT FP16 converter (V2 / V3)

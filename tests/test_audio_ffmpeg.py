@@ -41,8 +41,8 @@ class FFmpegEquivalence(unittest.TestCase):
 
     def test_random_pcm_and_fractional_tails(self):
         randomizer = random.Random(147)
-        for rate in [24000, 44100]:
-            for frames in [1, 2, 17, 31, 45, 46, 47, 50, 92, 93, 94, 127, 128, 129,
+        for rate in [24000, 44100, 48000]:
+            for frames in [1, 2, 3, 17, 31, 45, 46, 47, 50, 92, 93, 94, 98, 99, 100, 101, 127, 128, 129,
                            440, 441, 442, 4095, 4096, 4097, 65535, 65536, 65537, 131071]:
                 for channels in [1, 2]:
                     for floats in [False, True]:
@@ -53,7 +53,7 @@ class FFmpegEquivalence(unittest.TestCase):
                             self.compare(values, channels, floats, rate)
 
     def test_tones_impulses_silence_and_clipping(self):
-        for rate in [24000, 44100]:
+        for rate in [24000, 44100, 48000]:
             for hz in [1000, 7000, 8000, 9000, rate / 2 - 100]:
                 # A nonzero phase prevents a false pass at output Nyquist.
                 with self.subTest(rate=rate, hz=hz):
@@ -64,7 +64,7 @@ class FFmpegEquivalence(unittest.TestCase):
             self.compare([-2.0, 1.5, -1.0, 0.0, 1.0, -1.5, 2.0, 0.5] * 60000, 2, True, rate)
 
     def test_multiple_gpu_blocks(self):
-        for rate in [24000, 44100]:
+        for rate in [24000, 44100, 48000]:
             for floats in [False, True]:
                 count = (rate * 70 + 17) * 2
                 pattern = [(i * 7919) % 65536 - 32768 for i in range(1009)]

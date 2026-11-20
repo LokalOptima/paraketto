@@ -17,7 +17,14 @@ extern "C" {
 namespace paraketto {
 namespace {
 
-std::atomic<bool> filter_ready[2]{};
+std::atomic<bool> filter_ready[3]{};
+
+int rate_index(int rate) {
+    if (rate == 24000) return 0;
+    if (rate == 44100) return 1;
+    if (rate == 48000) return 2;
+    fail("Need 24, 44.1 or 48 kHz PCM");
+}
 
 void check_audio(int result) {
     if (result >= 0) return;
@@ -35,7 +42,7 @@ struct Resampler {
 
 std::vector<float> resample_to_16k_cpu(const void* pcm, size_t frames, int rate,
                                      int channels, bool float32) {
-    if (rate != 24000 && rate != 44100) fail("Need 24 or 44.1 kHz PCM");
+    rate_index(rate);
     if (channels != 1 && channels != 2) fail("Need mono or stereo PCM");
     if (!frames) return {};
     if (!pcm || frames > size_t(std::numeric_limits<int>::max()))
@@ -82,9 +89,10 @@ static AudioFilter make_audio_filter(int rate) {
     // Recover the installed library's float coefficients through its public
     // impulse response, avoiding private ABI access or approximate math.
     // Pulse positions cover every input-step residue, separated by >taps.
-    const int step = rate == 24000 ? 3 : 441;
-    const int phases = rate == 24000 ? 2 : 160;
-    const int taps = rate == 24000 ? 50 : 92, left = (taps - 1) / 2;
+    const int divisor = std::gcd(rate, 16000);
+    const int step = rate / divisor, phases = 16000 / divisor;
+    const int taps = rate == 24000 ? 50 : rate == 44100 ? 92 : 100;
+    const int left = (taps - 1) / 2;
     int spacing = taps + 1;
     while (std::gcd(spacing, step) != 1) ++spacing;
     const int start = ((taps + step - 1) / step) * step;
@@ -145,7 +153,12 @@ const AudioFilter& ffmpeg_audio_filter(int rate) {
         filter_ready[1].store(true, std::memory_order_release);
         return filter;
     }
-    fail("Need 24 or 44.1 kHz PCM");
+    if (rate == 48000) {
+        static const auto filter = make_audio_filter(48000);
+        filter_ready[2].store(true, std::memory_order_release);
+        return filter;
+    }
+    fail("Need 24, 44.1 or 48 kHz PCM");
 }
 
 // Measured on i7-12700 / RTX 5070 Ti with tests/bench_audio_dispatch.cpp:
@@ -154,16 +167,19 @@ const AudioFilter& ffmpeg_audio_filter(int rate) {
 // These are hardware-tuned defaults, not a runtime calibration that would add
 // latency to short clips. Rebenchmark when changing hardware or either backend.
 size_t audio_gpu_min_frames(int rate, int channels, bool float32) {
-    if (rate != 24000 && rate != 44100) fail("Need 24 or 44.1 kHz PCM");
+    int index = rate_index(rate);
     if (channels != 1 && channels != 2) fail("Need mono or stereo PCM");
-    bool ready = filter_ready[rate == 24000 ? 0 : 1].load(std::memory_order_acquire);
+    bool ready = filter_ready[index].load(std::memory_order_acquire);
     int milliseconds;
     if (rate == 24000) {
         milliseconds = ready ? (channels == 1 ? 2250 : 1250)
                              : (channels == 1 ? 6000 : 3000);
-    } else {
+    } else if (rate == 44100) {
         milliseconds = ready ? (channels == 1 ? 1250 : (float32 ? 750 : 625))
                              : (channels == 1 ? 10000 : 2500);
+    } else {
+        milliseconds = ready ? (channels == 1 ? 1250 : (float32 ? 750 : 625))
+                             : (channels == 1 ? 12000 : 3000);
     }
     return size_t(rate) * milliseconds / 1000;
 }

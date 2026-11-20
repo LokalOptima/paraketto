@@ -153,7 +153,8 @@ std::vector<float> resample_to_16k_gpu(const void* pcm, size_t frames, int rate,
                                       int channels, bool float32) {
     if (rate == 24000) return convert_gpu<3, 2, 50>(pcm, frames, rate, channels, float32);
     if (rate == 44100) return convert_gpu<441, 160, 92>(pcm, frames, rate, channels, float32);
-    fail("Need 24 or 44.1 kHz PCM");
+    if (rate == 48000) return convert_gpu<3, 1, 100>(pcm, frames, rate, channels, float32);
+    fail("Need 24, 44.1 or 48 kHz PCM");
 }
 
 } // namespace paraketto

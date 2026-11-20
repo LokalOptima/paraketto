@@ -1,4 +1,4 @@
-// wav.h — WAV reader: 16/24/44.1 kHz, mono/stereo, int16/float32.
+// wav.h — WAV reader: 16/24/44.1/48 kHz, mono/stereo, int16/float32.
 #pragma once
 
 #include "common.h"      // fail(): read_wav throws paraketto::Error
@@ -40,7 +40,8 @@ static inline WavData wav_decode_samples(const WavFmt& fmt, const char* raw_data
     const bool float32 = fmt.audio_format == 3 && fmt.bits_per_sample == 32;
     if ((!int16 && !float32) || !raw_data || !fmt.data_size ||
         (fmt.num_channels != 1 && fmt.num_channels != 2) ||
-        (fmt.sample_rate != 16000 && fmt.sample_rate != 24000 && fmt.sample_rate != 44100))
+        (fmt.sample_rate != 16000 && fmt.sample_rate != 24000 &&
+         fmt.sample_rate != 44100 && fmt.sample_rate != 48000))
         return {};
     const size_t frame_bytes = size_t(fmt.num_channels) * (fmt.bits_per_sample / 8);
     if (fmt.block_align != frame_bytes || fmt.data_size % frame_bytes) return {};
@@ -139,7 +140,7 @@ static inline WavData read_wav(const std::string& path) {
     if (mapping.data == MAP_FAILED) fail("Cannot map WAV: %s", path.c_str());
     auto wav = read_wav_from_memory(static_cast<const char*>(mapping.data), mapping.size);
     if (wav.sample_rate != 16000)
-        fail("Invalid WAV (need 16/24/44.1 kHz mono or stereo, int16/float32): %s", path.c_str());
+        fail("Invalid WAV (need 16/24/44.1/48 kHz mono or stereo, int16/float32): %s", path.c_str());
     return wav;
 }
 

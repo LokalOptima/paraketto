@@ -42,8 +42,11 @@ int main(int argc, char** argv) {
                rate, channels, floats ? "true" : "false", double(frames) / rate, mode.c_str(), us);
         return 0;
     }
-    if (argc != 1) return 1;
-    for (int rate : {24000, 44100}) {
+    if (argc != 1 && argc != 2) return 1;
+    int selected_rate = argc == 2 ? std::stoi(argv[1]) : 0;
+    if (selected_rate && selected_rate != 24000 && selected_rate != 44100 && selected_rate != 48000) return 1;
+    for (int rate : {24000, 44100, 48000}) {
+        if (selected_rate && rate != selected_rate) continue;
         // CUDA's output-length query initializes libswresample before extracting
         // coefficients. Exclude that shared first-use library cost here too.
         std::vector<int16_t> silence(4096);

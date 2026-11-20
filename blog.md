@@ -3245,3 +3245,43 @@ still match the FFmpeg reference, SHA-256
 58d9dbbb91a2247e7193734a117dd3fc958ab2f997a964ca2c6293a2070171f7.
 The performance checklist now also checks allocator warmup bias in crossover
 benchmarks.
+
+## 2026-11-20 — Native 48 kHz OBS audio
+
+Extended the existing FFmpeg-equivalent CPU/CUDA converter to 48 kHz mono/stereo
+int16 and float32 WAVs. The GPU path reuses the 44.1 kHz polyphase kernel with a
+3:1 ratio, one phase and 100 taps. Coefficients still come from the installed
+libswresample's public impulse response; SIMD accumulation order, stereo mixing,
+clipping, rounding and exact flush length remain shared. The WAV file and upload
+parsers, CLI help and HTTP errors all advertise the new rate. Conversion remains
+bounded to about 52 MiB of GPU workspace for the largest stereo float32 blocks.
+
+Calibrated 48 kHz dispatch on the i7-12700 / RTX 5070 Ti with allocation, transfers,
+synchronization and cleanup included. The 68-case warm sweep uses 101 interleaved
+runs near the crossover, 31 at 5/10 seconds and 11 at 60 seconds. Warm cutoffs are
+1.25 seconds for mono and 0.625/0.75 seconds for int16/float32 stereo. Separate
+fresh-process measurements select 12 seconds for first-use mono and 3 seconds
+for stereo, including coefficient extraction and lazy kernel loading but excluding
+the CUDA context already shared with inference. CPU clips leave coefficients cold.
+
+On the full 7,900.779-second 48 kHz stereo OBS recording, CUDA conversion took
+0.343509 seconds versus 1.666602 seconds on the CPU (three interleaved runs,
+performance-core affinity, warm file cache), a 4.9x speedup. Complete fresh processes
+with normal CPU scheduling, including startup, reading the WAV and writing raw
+PCM, took medians of 0.721057 seconds native versus 5.469586 seconds with FFmpeg,
+a 7.6x speedup over three interleaved runs. The benchmark's new `--ffmpeg` option
+compares every byte after each pair. All 126,412,459 samples matched; SHA-256:
+7bad8e252f7a3a01ef983117bc3b21bdea27eeb7dc704a058544eba0cd1a9259.
+
+Expanded native parser, signal, CPU/CUDA dispatch-boundary and first-use checks
+to 48 kHz; 378 command-level FFmpeg comparisons cover all three resampled rates,
+random int16/float32 mono/stereo, short and fractional tails, clipping, impulses,
+silence, high-frequency tones and multiple GPU blocks. CUDA memcheck reports
+zero errors. The separate recorder-import transcriber now passes 48 kHz int16
+WAVs directly to this engine, avoiding its temporary FFmpeg conversion; its
+regression test verifies the OBS file is passed unchanged without launching FFmpeg.
+
+Both Make backends and the CMake embedding library/executable build successfully.
+Native and CLI selector checks pass, as do all 35 recorder-import tests. A real
+30-second OBS excerpt produces identical Ultra transcripts before and after the
+FFmpeg conversion with CUTLASS, cuBLAS and the CMake executable.

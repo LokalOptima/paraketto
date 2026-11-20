@@ -117,7 +117,7 @@ static void run_server(PipelineT& pipeline,
         auto t_loaded = std::chrono::high_resolution_clock::now();
         if (wav.samples.empty()) {
             res.status = 400;
-            res.set_content("{\"error\":\"invalid WAV (need 16/24/44.1 kHz mono or stereo, int16/float32)\"}", "application/json");
+            res.set_content("{\"error\":\"invalid WAV (need 16/24/44.1/48 kHz mono or stereo, int16/float32)\"}", "application/json");
             return;
         }
 

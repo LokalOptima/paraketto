@@ -23,9 +23,9 @@ static void require(bool ok, const char* what) {
     if (!ok) throw std::runtime_error(what);
 }
 
-static std::vector<float> tone(size_t frames, double hz) {
+static std::vector<float> tone(size_t frames, double hz, int rate) {
     std::vector<float> samples(frames);
-    for (size_t i = 0; i < frames; ++i) samples[i] = float(0.5 * sin(2 * PI * hz * i / 44100));
+    for (size_t i = 0; i < frames; ++i) samples[i] = float(0.5 * sin(2 * PI * hz * i / rate));
     return samples;
 }
 
@@ -51,12 +51,12 @@ static std::string wav_bytes(const void* pcm, uint32_t bytes, int rate, int chan
     return wav;
 }
 
-static void signal_checks() {
+static void signal_checks(int rate) {
     // Check continuity over many conversion blocks against a continuous tone.
     // Exact sample/rounding comparisons live in test_audio_ffmpeg.py.
-    auto input = tone(44100 * 70 + 17, 1000);
-    auto out = resample_to_16k(input.data(), input.size(), 44100, 1, true);
-    require(std::abs(double(out.size()) - input.size() * 160.0 / 441) < 2,
+    auto input = tone(rate * 70 + 17, 1000, rate);
+    auto out = resample_to_16k(input.data(), input.size(), rate, 1, true);
+    require(std::abs(double(out.size()) - input.size() * 16000.0 / rate) < 2,
             "wrong fractional tail duration"); // exact tail behavior is checked against FFmpeg
     double max_error = 0;
     for (size_t i = (1 << 20) - 256; i < (1 << 20) + 256; ++i)
@@ -64,25 +64,25 @@ static void signal_checks() {
     require(max_error < 0.0001, "block boundary gap, overlap, or phase reset");
     printf("block boundary max error %.9f\n", max_error);
 
-    std::vector<int16_t> stereo(44100 * 2);
+    std::vector<int16_t> stereo(rate * 2);
     for (size_t i = 0; i < stereo.size(); i += 2) {
         stereo[i] = int16_t((i * 257) % 65535 - 32767);
         stereo[i + 1] = -stereo[i];
     }
-    out = resample_to_16k(stereo.data(), stereo.size() / 2, 44100, 2, false);
+    out = resample_to_16k(stereo.data(), stereo.size() / 2, rate, 2, false);
     for (float x : out) require(x == 0, "stereo is not averaged");
     std::fill(stereo.begin(), stereo.end(), int16_t(16384));
-    out = resample_to_16k(stereo.data(), stereo.size() / 2, 44100, 2, false);
+    out = resample_to_16k(stereo.data(), stereo.size() / 2, rate, 2, false);
     for (size_t i = 128; i < out.size() - 128; ++i)
         require(std::abs(out[i] - 0.5f) < 1e-6f, "PCM scale or DC gain changed");
 
     for (size_t frames : {size_t(1), size_t(2), size_t(17), size_t(440), size_t(441), size_t(442)}) {
         std::vector<float> silence(frames * 2);
-        out = resample_to_16k(silence.data(), frames, 44100, 2, true);
-        require(out.size() <= (frames * 160 + 440) / 441, "short input sample count");
+        out = resample_to_16k(silence.data(), frames, rate, 2, true);
+        require(out.size() <= (frames * 16000 + rate - 1) / rate, "short input sample count");
         for (float x : out) require(x == 0, "silence is not finite zero");
     }
-    require(resample_to_16k(nullptr, 0, 44100, 1, false).empty(), "empty conversion");
+    require(resample_to_16k(nullptr, 0, rate, 1, false).empty(), "empty conversion");
 }
 
 static void parser_checks() {
@@ -99,7 +99,7 @@ static void parser_checks() {
     unlink(path);
     require(from_file.samples == from_memory.samples, "file/upload decoding differs");
 
-    for (int rate : {16000, 24000, 44100}) {
+    for (int rate : {16000, 24000, 44100, 48000}) {
         for (int channels : {1, 2}) {
             for (bool floats : {false, true}) {
                 std::vector<float> samples(rate * channels, 0.25f);
@@ -135,7 +135,7 @@ static void parser_checks() {
     broken[32] = 2; // stereo frame declared as two bytes
     reject(broken);
     reject(wav_bytes(pcm.data(), 6, 44100, 2, false)); // incomplete stereo frame
-    reject(wav_bytes(pcm.data(), 100, 48000, 1, false));
+    reject(wav_bytes(pcm.data(), 100, 96000, 1, false));
     reject(wav_bytes(pcm.data(), 100, 44100, 3, false));
 
     // Valid unknown chunks, including empty and odd-sized chunks, are skipped.
@@ -153,7 +153,7 @@ static void parser_checks() {
 }
 
 static void dispatch_checks() {
-    for (int rate : {24000, 44100}) for (int channels : {1, 2}) for (bool floats : {false, true}) {
+    for (int rate : {24000, 44100, 48000}) for (int channels : {1, 2}) for (bool floats : {false, true}) {
         size_t cutoff = audio_gpu_min_frames(rate, channels, floats);
         for (size_t frames : {size_t(1), size_t(31), size_t(127), size_t(128), size_t(129),
                               size_t(4095), size_t(4096), size_t(4097),
@@ -189,7 +189,7 @@ static void dispatch_checks() {
 static void first_use_checks() {
     // Run before any CUDA conversion. CPU clips must not initialize coefficients
     // or lower the cutoff; the first real CUDA conversion makes it drop.
-    for (int rate : {24000, 44100}) {
+    for (int rate : {24000, 44100, 48000}) {
         size_t cold_cutoff = audio_gpu_min_frames(rate, 1, false);
         std::vector<int16_t> pcm(cold_cutoff, 8192);
         int before = gpu_calls;
@@ -206,7 +206,7 @@ static void first_use_checks() {
 int main() {
     try {
         first_use_checks();
-        signal_checks();
+        for (int rate : {24000, 44100, 48000}) signal_checks(rate);
         parser_checks();
         dispatch_checks();
         puts("Audio conversion checks passed");

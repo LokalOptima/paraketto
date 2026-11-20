@@ -1,4 +1,4 @@
-// FFmpeg-equivalent conversion of 24/44.1 kHz PCM to 16 kHz mono.
+// FFmpeg-equivalent conversion of 24/44.1/48 kHz PCM to 16 kHz mono.
 #pragma once
 
 #include <cstddef>

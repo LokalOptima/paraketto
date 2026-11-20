@@ -14,7 +14,8 @@
 #include <vector>
 using Clock = std::chrono::steady_clock;
 int main(int argc, char** argv) {
-    if (argc != 4) return 1;
+    if (argc != 5) return 1;
+    int rate = std::stoi(argv[4]);
     int fd = open(argv[1], O_RDONLY);
     struct stat st;
     if (fd < 0 || fstat(fd, &st)) return 1;
@@ -29,7 +30,7 @@ int main(int argc, char** argv) {
     for (int i = 0; i < 6; ++i) {
         bool gpu = i % 2;
         auto start = Clock::now();
-        auto out = gpu ? paraketto::resample_to_16k_gpu(data + offset, frames, 44100, 2, false) : paraketto::resample_to_16k_cpu(data + offset, frames, 44100, 2, false);
+        auto out = gpu ? paraketto::resample_to_16k_gpu(data + offset, frames, rate, 2, false) : paraketto::resample_to_16k_cpu(data + offset, frames, rate, 2, false);
         double elapsed = std::chrono::duration<double>(Clock::now() - start).count();
         printf("%s run %d %.6f s samples %zu\n", gpu ? "GPU" : "CPU", i / 2 + 1, elapsed, out.size());
         fflush(stdout);
