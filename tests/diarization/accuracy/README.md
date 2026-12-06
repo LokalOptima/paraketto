@@ -45,12 +45,12 @@ From the repository root with the usual native build dependencies, SciPy, the ve
 ```sh
 data=scratch/diarization/accuracy
 make paraketto.cuda
-python3 tests/diarization/accuracy/prepare.py "$data"
+uv run python tests/diarization/accuracy/prepare.py "$data"
 nvidia-smi
-python3 tests/diarization/accuracy/predict.py "$data" \
+uv run python tests/diarization/accuracy/predict.py "$data" \
     --cache-dir "${XDG_CACHE_HOME:-$HOME/.cache}/paraketto" \
     --sdk-cli "$NEMO_SPEECH_CLI" --native-cli ./paraketto.cuda
-python3 tests/diarization/accuracy/score.py "$data" --models sdk native fp16 --out "$data/results.json"
+uv run python tests/diarization/accuracy/score.py "$data" --models sdk native fp16 --out "$data/results.json"
 ```
 
 Preparation writes the pinned public sources and SHA-256 digests to `manifest.json`. Prediction and scoring run locally. The model SHA-256 values for the published run are `08456d9e22cd9a323c0364d98375f3746d6e68507ebb705cd46438c534c7a3a1` for the GGUF and `e75307d287c6c34a5a1811a8f50db518299c55a524ff37359a3b974982362dc4` for Paraketto Ultra.

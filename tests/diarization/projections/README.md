@@ -31,14 +31,14 @@ mkdir -p "$out"
 (
   flock 9
   nvidia-smi
-  python3 "$exp/capture.py" "$sdk" "$module" "$out/projection-sdk.so" "$wav" "$diar" "$out/activations"
+  uv run python "$exp/capture.py" "$sdk" "$module" "$out/projection-sdk.so" "$wav" "$diar" "$out/activations"
 ) 9>scratch/diarization/gpu.lock
 (
   flock 9
   nvidia-smi
   "$exp/run.sh" "$sdk" "$module" "$out" "$diar" "$asr" "$wav" "$out/activations" "$out/measure"
 ) 9>scratch/diarization/gpu.lock
-python3 "$exp/summarize.py" "$out/measure" "$out/results.json"
+uv run python "$exp/summarize.py" "$out/measure" "$out/results.json"
 ```
 
 The CSV files record four trials per case for each of two fresh processes. The JSON reports each process separately, including the fraction of the projection interval overlapping the encoder. It includes all four matrix families and the combined sweep. This covers one GPU, model, input and pair of window sizes. The captured 530-row sweep represents the first such window encountered in this recording.

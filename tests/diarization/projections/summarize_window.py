@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+#!/usr/bin/env -S uv run python
 """Summarize true native window performance and posterior drift on emitted rows."""
 from argparse import ArgumentParser
 from array import array

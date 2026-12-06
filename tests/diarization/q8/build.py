@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+#!/usr/bin/env -S uv run python
 """Build a single Q8 CUDA module against the patched v0.3.1 ggml source and SDK."""
 import argparse
 import hashlib

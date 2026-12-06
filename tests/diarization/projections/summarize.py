@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+#!/usr/bin/env -S uv run python
 """Aggregate paired CUDA durations and per-element SDK-referenced drift."""
 import argparse
 import csv

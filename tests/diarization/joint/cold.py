@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+#!/usr/bin/env -S uv run python
 """Measure a fresh local CLI through complete JSON output, including load and resampling."""
 import argparse
 import csv

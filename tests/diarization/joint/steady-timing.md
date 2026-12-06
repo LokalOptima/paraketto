@@ -36,7 +36,7 @@ nvidia-smi
 nsys profile --trace=cuda --sample=none --cpuctxsw=none --cuda-event-trace=false \
     --cuda-graph-trace=node --capture-range=cudaProfilerApi --capture-range-end=stop --export=sqlite \
     --output="$pre" "$out/13/steady" "$model" "$fixture" q8 "$pre-traced.csv"
-python3 tests/diarization/joint/audit_steady.py "$pre" --out "$pre-accounting.csv"
+uv run python tests/diarization/joint/audit_steady.py "$pre" --out "$pre-accounting.csv"
 ```
 
 The `clean12` and `clean13` trial IDs identify unmodified 12.9 and 13.1 builds. `bounds3` and `bounds4` are 13.1 recompilations with only the second argument of `skq8_gemm_local`’s `__launch_bounds__` changed to three or four. `model-ptxas.log` in each build directory contains the register and spill diagnostics.

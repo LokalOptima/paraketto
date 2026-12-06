@@ -25,4 +25,4 @@ make scratch/diarization/native-joint
         --output="$prefix" scratch/diarization/native-joint "$wav" "$asr" "$diar" "$prefix.csv" \
         "$precision" "$suite" "$width" "$depth" "$ahead" "$priority"
 ) 9>scratch/diarization/gpu.lock
-python3 tests/diarization/joint/kernel_overlap.py "$prefix.sqlite" "$prefix.csv" "$precision" --out "$prefix.json"
+uv run python tests/diarization/joint/kernel_overlap.py "$prefix.sqlite" "$prefix.csv" "$precision" --out "$prefix.json"

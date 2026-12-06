@@ -13,4 +13,4 @@ shift 5
 for order in forward reverse; do
   "$out/windows" "$model" "$asr" "$wav" "$prefix" "$order" "$@"
 done
-python3 "$(dirname "$0")/summarize_window.py" "$prefix" "$prefix.json" "$@"
+uv run python "$(dirname "$0")/summarize_window.py" "$prefix" "$prefix.json" "$@"

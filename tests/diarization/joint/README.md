@@ -35,7 +35,7 @@ nvidia-smi
 scratch/diarization/native-joint "$wav" "$asr" "$diar" "$out/fp16.csv" fp16 selected 52 2 1 diar
 scratch/diarization/native-joint "$wav" "$asr" "$diar" "$out/fp16-repeat.csv" fp16 selected-confirm 52 2 1 diar
 scratch/diarization/native-joint "$wav" "$asr" "$diar" "$out/q8.csv" q8 selected 52 2 1 diar
-python3 tests/diarization/joint/cold.py ./paraketto.cuda "$cache" "$out/cold.csv" "$wav"
+uv run python tests/diarization/joint/cold.py ./paraketto.cuda "$cache" "$out/cold.csv" "$wav"
 ```
 
 `selected` warms the models and alternates the order of four repetitions. `selected-confirm` reverses the initial order in a fresh process. `final` sweeps batch widths and CPU lookahead, and `tune` sweeps width, priority and the maximum number of windows in flight. `suite` exercises eager and CUDA Graph execution and queue depths 0, 1, 2 and 4. In all schedules each precision must match its serial reference for the complete transcript, sample times, turns and word labels. The SDK and independent public references supply the separate accuracy checks. [Public meeting evaluation](../accuracy/README.md)

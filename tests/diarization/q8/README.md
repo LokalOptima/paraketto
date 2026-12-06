@@ -45,7 +45,7 @@ wav=/path/to/meeting-16k.wav
 asr=/path/to/paraketto-ultra-fp16.bin
 diar=/path/to/nemotron.gguf
 module="$PWD/scratch/diarization/q8/local_quant4.so"
-python3 tests/diarization/q8/build.py local_quant4 "$ggml" "$sdk" "$module"
+uv run python tests/diarization/q8/build.py local_quant4 "$ggml" "$sdk" "$module"
 tests/diarization/run.sh "$sdk" "$wav" "$asr" "$diar" /tmp/shipped.csv q8-schedule
 PARAKETTO_Q8_MODULE="$module" tests/diarization/run.sh \
     "$sdk" "$wav" "$asr" "$diar" /tmp/tuned.csv q8-schedule
@@ -56,4 +56,4 @@ The `q8` suite runs four warm repetitions with 256-second CPU lookahead and unre
 
 For a short Nsight capture, set `PARAKETTO_CAPTURE_FIRST=86` and use the parent's Nsight invocation with suite `q8`. The selected meeting must contain at least four windows from that index. The capture records the same 256-second lookahead configuration, runs a single trial, and writes per-window CSV timings. Use unprofiled trials to measure speed. [Parent benchmark](../README.md)
 
-The upstream kernel and the context in the local patch are copyright 2026 NVIDIA Corporation & Affiliates. The local patch changes the CUDA launch geometry, quantization and split reduction. [Upstream license](LICENSE.nvidia)
+The upstream kernel and the context in the local patch are copyright 2026 NVIDIA Corporation & Affiliates. The local patch changes the CUDA launch geometry, quantization and split reduction. [Upstream license](../../../licenses/NVIDIA-NeMo-Speech.txt)

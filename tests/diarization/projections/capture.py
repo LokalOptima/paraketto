@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+#!/usr/bin/env -S uv run python
 """Capture actual activations/single-op reference hashes outside any timed run."""
 import argparse
 import os

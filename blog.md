@@ -3418,3 +3418,9 @@ The previous quick start cloned the default branch, which still shipped the olde
 ## 2026-12-06 — Remove the per-file weight flags
 
 `--cache-dir` is now the sole CLI option for choosing where models live. The 87-minute meeting's readable transcript and JSONL each matched their saved outputs byte for byte. On two shorter clips, all three presets produced the same words with and without diarization on both CUDA backends. [Model options](README.md#backends)
+
+## 2026-12-06 — Diarization merge review
+
+The quick start clones the default branch with its submodules. Make now tracks the shared model layouts in the CUDA kernels, batched decoder, meeting code and both executables. Injecting a graph-instantiation failure exercised cleanup and a successful retry on the same pipeline.
+
+Cache installs respect the downloader's umask. Killing a transfer and starting two simultaneous retries produced one verified file, both with anonymous staging and with the named-file fallback. Multi-file speaker transcripts identify each input, including empty results. The 87-minute recording reproduced its readable transcript and all 11,659 word records and 1,385 speaker intervals. [Output formats](README.md#speaker-labeled-meeting-transcripts)

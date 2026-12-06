@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
+// License text: licenses/NVIDIA-NeMo-Speech.txt
 // CUDA kernels adapted from NeMo-Speech.cpp v0.3.1, patched llama.cpp
 // ggml/src/ggml-cuda/skinny-q8.cu. Host tensor/allocator interfaces omitted.
 // Immutable planar Q8_0 weights are prepared by the native model loader.

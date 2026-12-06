@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+#!/usr/bin/env -S uv run python
 """Build a benchmark-only decoder overlay and run the pinned Nemotron comparison."""
 
 import argparse

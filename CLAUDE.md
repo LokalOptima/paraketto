@@ -12,7 +12,7 @@ No Python at runtime; Python (via uv) is only for benchmarks and weight tooling.
 - Needs the `third_party/cutlass` submodule (`git submodule update --init third_party/cutlass`).
 - Needs `pkg-config`, `libswresample-dev` and `libavutil-dev` for FFmpeg-equivalent
   24/44.1/48 kHz CPU/GPU audio conversion. `make test-audio-resample` also needs `ffmpeg`.
-- Main is FP16 only. Retired variants are preserved under `archive/2026-11-13/*` tags.
+- ASR runs in FP16. The diarizer loads NVIDIA's Q8_0 GGUF and runs its projections in FP16 by default or Q8 with `--diarize-precision q8`. Retired ASR variants are preserved under `archive/2026-11-13/*` tags.
 - `CMakeLists.txt` is a secondary build for embedding `paraketto_lib` in other
   projects. Keep it in sync when adding sources.
 - The current Linux app lives in the separate `LokalOptima/gtk-paraketto` repository

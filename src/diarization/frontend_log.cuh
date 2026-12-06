@@ -1,6 +1,7 @@
 // Device specialization of Arm optimized-routines v23.01 math/logf.c and logf_data.c.
 // https://github.com/ARM-software/optimized-routines/tree/v23.01/math
 // Copyright (c) 2017-2023, Arm Limited. Used under the MIT license.
+// License text: licenses/Arm-optimized-routines.txt
 /*
 Copyright (c) 1999-2022, Arm Limited.
 

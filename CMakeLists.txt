@@ -23,8 +23,12 @@ find_package(CUDAToolkit REQUIRED)
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(AUDIO REQUIRED IMPORTED_TARGET libswresample libavutil)
 
-option(PARAKETTO_USE_CUBLAS "Use cuBLAS instead of CUTLASS for FP16" OFF)
+option(PARAKETTO_USE_CUBLAS "Use cuBLAS for ASR (diarization still uses CUTLASS)" OFF)
 option(PARAKETTO_BUILD_LIB_ONLY "Only build the library, skip the executable" OFF)
+
+if(NOT EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/third_party/cutlass/include/cutlass/cutlass.h")
+    message(FATAL_ERROR "Both ASR backends need CUTLASS for diarization. Run git submodule update --init third_party/cutlass")
+endif()
 
 # --- Library sources ---
 set(LIB_SOURCES

@@ -24,7 +24,7 @@ The test uses the parent benchmark's pinned SDK and models and the CUDA 13 runti
 From the repository root, with the GPU idle, run
 
 ```sh
-python3 tests/diarization/multistep/run.py fused /path/to/nemo-sdk meeting-16k.wav \
+uv run python tests/diarization/multistep/run.py fused /path/to/nemo-sdk meeting-16k.wav \
     /path/to/paraketto-ultra-fp16.bin /path/to/nemotron.gguf /tmp/decoder-fused.csv
 ```
 

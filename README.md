@@ -105,8 +105,10 @@ To test a local checkpoint, place it in a separate cache directory under the fil
 
 On first use the CLI downloads the selected weights from a pinned revision of our Hugging Face model repo. It verifies the SHA-256 before caching the file. [Runtime weights](https://huggingface.co/localoptima/paraketto/tree/main)
 
+For a shared cache, give readers access to the directory. Downloaded files are created with mode `0644` subject to the downloader's umask. Concurrent first runs share the completed download. On filesystems that require a named temporary file, the next attempt discards an interrupted transfer before retrying.
+
 FP8 inference, quantization, calibration, and kernel experiments are preserved
-at the `archive/2026-11-13/fp8-ultra` tag. The main branch uses FP16; retired
+at the `archive/2026-11-13/fp8-ultra` tag. The ASR engine uses FP16. Retired
 TensorRT, FP8, no-CUDA, S1 and Linux service variants have matching
 `archive/2026-11-13/*` tags rather than maintained branches.
 
@@ -126,7 +128,7 @@ S2: Yes.
 S1: Great. Let's start.
 ```
 
-A tie appears as `S1 or S2:`, and `S?:` marks words with no matching speaker. To keep word times, speaker activity (including overlap), and all candidate labels, add `--jsonl`. This writes one JSON object per input WAV in command-line order.
+A tie appears as `S1 or S2:`, and `S?:` marks words with no matching speaker. When you pass several WAVs, each readable transcript starts with its input path. An empty transcript is marked `[No transcribed words]`. Add `--jsonl` for word times, speaker activity (including overlap), and all candidate labels. Each JSON line includes the input path in `file`, in command-line order.
 
 ```bash
 ./paraketto.cuda --diarize --jsonl meeting.wav > meeting.jsonl
@@ -163,7 +165,7 @@ The benchmarks also use `wget`, Python 3.10+ and [uv](https://docs.astral.sh/uv/
 
 ### Build & run
 
-Build the CLI and transcribe a meeting with speaker labels:
+These commands build the CLI and write a speaker-labeled transcript to `meeting.txt`.
 
 ```bash
 git clone --recurse-submodules https://github.com/LokalOptima/paraketto.git
@@ -256,7 +258,7 @@ reading and raw PCM writing took **0.721 s native versus 5.470 s with FFmpeg**
 benchmark option checks every output byte after each pair of runs; these times
 measure conversion alone, without model loading or speech recognition.
 
-The FP16 GEMMs come from the [CUTLASS](https://github.com/NVIDIA/cutlass) submodule at `third_party/cutlass` (header-only — nothing to build). The GPU architecture is auto-detected via `nvidia-smi`; override with `make ARCH=sm_XX` if cross-compiling.
+Both backends need the CUTLASS headers in `third_party/cutlass`. The cuBLAS build uses cuBLAS for ASR and CUTLASS for the diarizer's FP16 projections. The GPU architecture is auto-detected via `nvidia-smi`. Set `make ARCH=sm_XX` when cross-compiling. [CUTLASS](https://github.com/NVIDIA/cutlass)
 
 ### Multilingual (V3)
 
@@ -462,6 +464,11 @@ src/model_defs.h          # Shared model constants, config, Weights struct
 src/model_selection.h     # Presets, weight lookup and CPU architecture validation
 src/conformer.h           # FP16 CudaModel definition
 src/conformer.cpp         # Buffer pool, FP16 encoder, LSTM and joint decoder
+src/chunk_decoder.cpp     # Batched TDT decoding for long recordings
+src/chunk_kernels.cuh     # CUDA kernels for the batched decoder
+src/timestamps.h          # Token and word timing on the original recording
+src/diarization.h         # Public diarizer and speaker-labeled transcript API
+src/diarization/          # Sortformer inference, speaker tracking and word attribution
 src/weights.cpp           # Weight loading (shared by all backends)
 src/gemm.h                # Unified GEMM interface (backend selected at link time)
 src/cutlass_gemm.cu       # CUTLASS FP16 backend
@@ -482,6 +489,8 @@ scripts/export_ultra_weights.py # Safetensors → PRKT FP16 converter (Ultra)
 - **[Parakeet TDT 0.6B](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v2)** by NVIDIA — the original ASR model ([V2](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v2) English, [V3](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3) multilingual). This project is a from-scratch C++/CUDA reimplementation of the inference pipeline. Model weights are used under CC-BY-4.0, Copyright NVIDIA Corporation.
 - **[Parakeet Ultra](https://huggingface.co/moondream/parakeet-ultra)** by Moondream — a post-trained V3 checkpoint, also CC-BY-4.0. The optional FP16 converter preserves our V3 inference layout.
 - **Nemotron 3 Diarization** by NVIDIA. Our model repo distributes NVIDIA's original Q8_0 GGUF under OpenMDW 1.1. [Model credits and licenses](https://huggingface.co/localoptima/paraketto#model-licenses)
+- The diarizer's Q8 tensor-core kernels are adapted from NVIDIA's NeMo-Speech.cpp v0.3.1 under Apache-2.0. [Source](https://github.com/NVIDIA/NeMo-Speech.cpp/tree/v0.3.1) · [License](licenses/NVIDIA-NeMo-Speech.txt)
+- The diarization frontend uses Arm's MIT-licensed `logf` implementation from optimized-routines v23.01. [Source](https://github.com/ARM-software/optimized-routines/tree/v23.01/math) · [License](licenses/Arm-optimized-routines.txt)
 - **[CUTLASS](https://github.com/NVIDIA/cutlass)** by NVIDIA — CUDA Templates for Linear Algebra Subroutines, used as a git submodule for FP16 GEMMs (BSD-3-Clause License, Copyright 2017-2026 NVIDIA Corporation & Affiliates)
 - **[cpp-httplib](https://github.com/yhirose/cpp-httplib)** by yhirose — HTTP server (MIT License)
 
