@@ -3354,3 +3354,7 @@ Compared the four projections across all 31 layers on captured startup and stead
 ## 2026-12-06 — Production cross-chunk decoder
 
 Promoted offline batched decoding into the library. It retains emitted symbols per row, collects full decoder traces only when requested, and grows its workspace when a later file needs more rows. The scalar path remains the library default. The production implementation passed the full paired width-two/width-three sweep, reproducing all 25,697 decisions, timestamps and speaker labels against the reference.
+
+## 2026-12-06 — Full-recording speaker cache verification
+
+Replayed the released SDK’s own embeddings and posteriors through the native GPU speaker cache. The input state matched at each of the 248 window boundaries in the full 87-minute meeting. [Reproduction](tests/diarization/state/README.md)
