@@ -70,31 +70,37 @@ static void ensure_weights(const std::string& path, const char* filename, const 
 static int run(int argc, char** argv) {
     auto usage = [&]() {
         fprintf(stderr,
-            "Usage: %s [OPTIONS] <wav_file>...\n"
+            "Usage: %s [OPTIONS] FILE.wav...\n"
+            "       %s [MODEL OPTIONS] --server [HOST:PORT]\n"
             "\n"
-            "Speech-to-text using Paraketto (CUDA/cuBLAS backend).\n"
-            "Accepts 16/24/44.1/48 kHz mono or stereo WAV files (int16 or float32).\n"
-            "24/44.1/48 kHz conversion selects CPU or CUDA by duration; both match FFmpeg.\n"
-            "Files over 120s split near silence and use batched decoding automatically.\n"
-            "Missing weights download on first use from localoptima/paraketto on Hugging Face.\n"
+            "Transcribe 16/24/44.1/48 kHz mono or stereo WAV files (int16 or float32) using %s.\n"
             "\n"
-            "Options:\n"
-            "  --model v2|v3|ultra        Model preset [default: ultra]\n"
-            "                             v3 and ultra are multilingual (V3 architecture)\n"
-            "  --weights FILE             Explicit weights; without --model, detect architecture\n"
-            "                             Default: beside executable, then ~/.cache/paraketto/\n"
-            "  --diarize                  Print one line per speaker turn (S1, S2, ...)\n"
-            "  --jsonl                    With --diarize, write one JSON object per WAV with turns and word timings\n"
-            "  --diarization-weights FILE Use a local Nemotron GGUF with --diarize\n"
-            "  --diarization-precision q8|fp16   Projection precision for --diarize\n"
-            "  --server [[host]:port]     Start HTTP server [default: 0.0.0.0:8080]\n"
-            "  -h, --help                 Show this help\n",
-            argv[0]);
+            "Model options\n"
+            "  --model v2|v3|ultra             Transcription preset (default: ultra)\n"
+            "  --cache-dir DIR                 Read and download requested models directly in DIR\n"
+            "\n"
+            "File transcription\n"
+            "  --diarize                       Label speaker turns (S1, S2, ...)\n"
+            "  --jsonl                         With --diarize, emit one JSON object per WAV with word timings\n"
+            "\n"
+            "Advanced overrides\n"
+            "  --weights FILE                  Use a local transcription PRKT (optionally with --model)\n"
+            "  --diarize-weights FILE          Use a local Nemotron GGUF with --diarize\n"
+            "  --diarize-precision fp16|q8     Projection precision for --diarize (default: fp16)\n"
+            "  --warmup                        Benchmark file mode by running the first WAV before timing\n"
+            "\n"
+            "Other options\n"
+            "  --server [HOST:PORT]            Run the HTTP server (default: 0.0.0.0:8080)\n"
+            "  -h, --help                      Show this help\n"
+            "\n"
+            "Without --cache-dir, models are found beside the executable, then in\n"
+            "$XDG_CACHE_HOME/paraketto/ (default: ~/.cache/paraketto/). File overrides take precedence.\n",
+            argv[0], argv[0], BACKEND_NAME);
     };
 
     if (argc < 2) { usage(); return 1; }
 
-    std::string dir = cache_dir();
+    std::string cache_directory;
     DiarizationOptions diarization_options;
     bool diarize = false;
     bool jsonl = false;
@@ -110,36 +116,32 @@ static int run(int argc, char** argv) {
     int server_port = 8080;
 
     for (int i = 1; i < argc; i++) {
-        std::string arg = argv[i];
+        const std::string arg = argv[i];
+        auto value = [&](const char* expected) {
+            if (i + 1 >= argc || !argv[i + 1][0] || argv[i + 1][0] == '-')
+                throw Error(arg + " requires " + expected);
+            return argv[++i];
+        };
         if (arg == "--help" || arg == "-h") { usage(); return 0; }
         if (arg == "--model") {
-            if (i + 1 >= argc || argv[i + 1][0] == '-') {
-                fprintf(stderr, "--model requires v2, v3, or ultra.\n");
-                return 1;
-            }
-            try { selected_model = &models::preset(argv[++i]); }
-            catch (const std::exception& e) { fprintf(stderr, "%s\n", e.what()); return 1; }
+            selected_model = &models::preset(value("v2, v3, or ultra"));
             explicit_model = true;
+        } else if (arg == "--cache-dir") {
+            cache_directory = value("a directory path");
         } else if (arg == "--weights") {
-            if (i + 1 >= argc || !argv[i + 1][0] || argv[i + 1][0] == '-') {
-                fprintf(stderr, "--weights requires a file path.\n");
-                return 1;
-            }
-            weights_path = argv[++i];
+            weights_path = value("a file path");
             custom_weights = true;
         } else if (arg == "--diarize") {
             diarize = true;
         } else if (arg == "--jsonl") {
             jsonl = true;
-        } else if (arg == "--diarization-weights") {
-            if (i + 1 >= argc || !argv[i+1][0] || argv[i+1][0] == '-')
-                throw Error("--diarization-weights requires a file path");
-            diarizer_path = argv[++i];
-        } else if (arg == "--diarization-precision") {
-            std::string precision = i + 1 < argc ? argv[++i] : "";
+        } else if (arg == "--diarize-weights" || arg == "--diarization-weights") {
+            diarizer_path = value("a file path");
+        } else if (arg == "--diarize-precision" || arg == "--diarization-precision") {
+            std::string precision = value("fp16 or q8");
             if (precision == "q8") diarization_options.precision = DiarizationPrecision::q8;
             else if (precision == "fp16") diarization_options.precision = DiarizationPrecision::fp16;
-            else throw Error("--diarization-precision requires q8 or fp16");
+            else throw Error(arg + " requires fp16 or q8");
             precision_set = true;
         } else if (arg == "--warmup") {
             warmup = true;
@@ -162,8 +164,8 @@ static int run(int argc, char** argv) {
     }
 
     if (jsonl && !diarize) throw Error("--jsonl requires --diarize");
-    if (precision_set && !diarize) throw Error("--diarization-precision requires --diarize");
-    if (!diarizer_path.empty() && !diarize) throw Error("--diarization-weights requires --diarize");
+    if (precision_set && !diarize) throw Error("--diarize-precision requires --diarize");
+    if (!diarizer_path.empty() && !diarize) throw Error("--diarize-weights requires --diarize");
     if (server_mode && diarize) {
         fprintf(stderr, "--diarize accepts WAV files in command-line mode.\n");
         return 1;
@@ -176,13 +178,17 @@ static int run(int argc, char** argv) {
     // Custom weights alone declare no checkpoint identity. V3 and Ultra have
     // the same header; only an explicit preset can distinguish their labels.
     if (custom_weights && !explicit_model) selected_model = nullptr;
-    std::error_code error;
-    auto executable = std::filesystem::read_symlink("/proc/self/exe", error);
-    if (error) executable = std::filesystem::absolute(argv[0]);
-    auto executable_dir = executable.parent_path().string();
+    std::string executable_dir;
+    if (cache_directory.empty()) {
+        cache_directory = cache_dir();
+        std::error_code error;
+        auto executable = std::filesystem::read_symlink("/proc/self/exe", error);
+        if (error) executable = std::filesystem::absolute(argv[0]);
+        executable_dir = executable.parent_path().string();
+    }
     if (selected_model)
         weights_path = models::weights_path(*selected_model,
-            executable_dir, dir, weights_path);
+            executable_dir, cache_directory, weights_path);
 
     using clk = std::chrono::high_resolution_clock;
     auto t_main_start = clk::now();
@@ -201,7 +207,7 @@ static int run(int argc, char** argv) {
 
     if (diarize) {
         if (diarizer_path.empty()) {
-            diarizer_path = models::weights_path(models::diarizer_filename, executable_dir, dir);
+            diarizer_path = models::weights_path(models::diarizer_filename, executable_dir, cache_directory);
             ensure_weights(diarizer_path, models::diarizer_filename, models::diarizer_sha256);
         }
         if (!std::filesystem::is_regular_file(diarizer_path))

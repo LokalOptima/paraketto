@@ -93,11 +93,15 @@ Two FP16 CUDA backends, same driver and weight loader. Both support all three mo
 | `--model v3` | V3, multilingual | `paraketto-v3-fp16.bin` |
 | `--model ultra` (default) | V3, multilingual; Moondream checkpoint | `paraketto-ultra-fp16.bin` |
 
-The selected filename is looked up beside the executable, then in
-`$XDG_CACHE_HOME/paraketto/` (normally `~/.cache/paraketto/`). `--weights FILE`
-overrides this lookup. An explicit `--model` checks the file's architecture
-before CUDA starts. With only `--weights`, the architecture is detected from
-the file and the checkpoint is reported as custom.
+By default the CLI looks beside the executable, then in `$XDG_CACHE_HOME/paraketto/` (normally `~/.cache/paraketto/`). To use a separate set of weights for a test, give the CLI one directory:
+
+```bash
+./paraketto.cuda --cache-dir ./test-models --diarize meeting.wav
+```
+
+`--cache-dir DIR` uses that exact directory for both models. It reuses files with their published names and downloads only missing models needed for the command. For a persistent user cache, set `XDG_CACHE_HOME` to the parent of the `paraketto/` directory.
+
+For a custom filename, `--weights FILE` overrides just the transcription file and `--diarize-weights FILE` overrides just the diarizer. Explicit files take precedence over `--cache-dir`. With only `--weights`, Paraketto detects the architecture and reports the checkpoint as custom. Adding `--model` checks the preset's architecture.
 
 On first use the CLI downloads the selected weights from a pinned revision of our Hugging Face model repo. It verifies the SHA-256 before caching the file. [Runtime weights](https://huggingface.co/localoptima/paraketto/tree/main)
 
@@ -128,7 +132,7 @@ A tie appears as `S1 or S2:`, and `S?:` marks words with no matching speaker. To
 ./paraketto.cuda --diarize --jsonl meeting.wav > meeting.jsonl
 ```
 
-The CLI looks for `Nemotron-3-Diarization.q8_0.gguf` beside the executable, then in the same user cache as the transcription weights. On a cache miss it downloads the 102 MiB file from our Hugging Face repo. To use an existing GGUF elsewhere, add `--diarization-weights FILE`. FP16 is the default, and `--diarization-precision q8` uses the same checkpoint with Q8 projections. [Hosted checkpoint](https://huggingface.co/localoptima/paraketto/blob/main/Nemotron-3-Diarization.q8_0.gguf)
+The 102 MiB Nemotron GGUF uses the same cache as the transcription weights. FP16 is the default projection precision. To test Q8 with the same file, add `--diarize-precision q8`. [Hosted checkpoint](https://huggingface.co/localoptima/paraketto/blob/main/Nemotron-3-Diarization.q8_0.gguf)
 
 `text` is the transcript. `turns` contains the intervals where each numbered speaker was active. `words` contains each word, its original sample spans and the speaker IDs tied for the most overlap. An empty `speakers` array means no turn covered that word. Speaker numbers start at one and reset for each file. Divide sample coordinates by 16,000 to get seconds, including for files recorded at other rates. Turns can overlap. [Accuracy on labeled meetings](tests/diarization/accuracy/README.md)
 

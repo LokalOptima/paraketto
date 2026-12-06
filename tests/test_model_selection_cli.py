@@ -44,11 +44,15 @@ class ModelSelectionCLI(unittest.TestCase):
         return path
 
     def test_help_and_invalid_arguments(self):
-        self.assertIn("v2|v3|ultra", self.invoke("--help", success=True))
+        help_text = self.invoke("--help", success=True)
+        for option in ("v2|v3|ultra", "--cache-dir DIR", "--diarize-weights FILE", "--diarize-precision"):
+            self.assertIn(option, help_text)
+        self.assertNotIn("--diarization-", help_text)
         for args, message in [
             (("--model",), "requires"),
             (("--model", "--server"), "requires"),
             (("--model", "bogus", "audio.wav"), "Unknown model"),
+            (("--cache-dir", "--diarize"), "requires a directory path"),
             (("--weights",), "requires"),
             (("--weights", "--model", "ultra"), "requires"),
             (("--modle", "ultra", "audio.wav"), "Unknown option"),
@@ -58,6 +62,9 @@ class ModelSelectionCLI(unittest.TestCase):
             (("--diarization-weights", "--diarize"), "requires a file path"),
             (("--diarization-weights", "custom", "audio.wav"), "requires --diarize"),
             (("--diarization-precision", "q8", "audio.wav"), "requires --diarize"),
+            (("--diarize-weights", "--diarize"), "--diarize-weights requires a file path"),
+            (("--diarize-weights", "custom", "audio.wav"), "requires --diarize"),
+            (("--diarize-precision", "bf16", "--diarize", "audio.wav"), "requires fp16 or q8"),
         ]:
             with self.subTest(args=args):
                 self.assertIn(message, self.invoke(*args))
@@ -90,6 +97,25 @@ class ModelSelectionCLI(unittest.TestCase):
                 self.assertIn(str(self.cache / filename), output)
                 self.assertRegex(output, r"localoptima/paraketto/resolve/[0-9a-f]{40}/" + filename.replace(".", r"\."))
                 self.download_marker.unlink()
+
+    def test_explicit_cache_dir_skips_beside_executable_and_xdg(self):
+        chosen = self.root / "trial cache"
+        asr = "paraketto-ultra-fp16.bin"
+        for directory in (self.cache, self.root):
+            self.header(directory / asr, 2)
+            (directory / DIARIZER).touch()
+        # A miss in the requested directory downloads only the model in use.
+        output = self.invoke("--cache-dir", chosen, "audio.wav", expect_download=True)
+        self.assertIn("Downloading " + str(chosen / asr), output)
+        self.assertNotIn(DIARIZER, output)
+        self.download_marker.unlink()
+        self.header(chosen / asr, 3)
+        output = self.invoke("--diarize", "audio.wav", "--cache-dir", chosen, expect_download=True)
+        self.assertIn("Downloading " + str(chosen / DIARIZER), output)
+        self.download_marker.unlink()
+        # An explicit PRKT wins over the selected directory too.
+        missing = self.root / "missing-asr.bin"
+        self.assertIn(str(missing), self.invoke("--cache-dir", chosen, "--weights", missing, "audio.wav"))
 
     def test_default_is_ultra_and_presets_use_xdg_cache(self):
         self.header(self.cache / "paraketto-ultra-fp16.bin", 2)
@@ -126,8 +152,10 @@ class ModelSelectionCLI(unittest.TestCase):
     def test_diarization_weights_override_never_downloads(self):
         self.header(self.cache / "paraketto-ultra-fp16.bin", 3)
         (self.cache / DIARIZER).touch()
-        output = self.invoke("--diarization-weights", "missing.gguf", "--diarize", "audio.wav")
-        self.assertIn("Cannot open diarization weights: missing.gguf", output)
+        for flag in ("--diarize-weights", "--diarization-weights"):
+            with self.subTest(flag=flag):
+                output = self.invoke(flag, "missing.gguf", "--cache-dir", self.cache, "--diarize", "audio.wav")
+                self.assertIn("Cannot open diarization weights: missing.gguf", output)
 
 
 if __name__ == "__main__":

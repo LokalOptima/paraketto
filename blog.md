@@ -3410,3 +3410,7 @@ Published the converted Ultra FP16 binary and NVIDIA's original Nemotron Q8_0 GG
 ## 2026-12-06 — Document a clean diarization build
 
 The previous quick start cloned the default branch, which still shipped the older CLI. The revised command selects `diarization`, fetches CUTLASS and builds the standalone executable. It also gives the first-run download size and a command that writes speaker-labeled text. [Quick start](README.md#quick-start)
+
+## 2026-12-06 — Select a model cache with one CLI option
+
+`--cache-dir DIR` uses that directory for transcription and diarization weights. Starting with an empty directory, plain transcription fetched Ultra and the next diarized run added only Nemotron. The full meeting transcript matched the reference byte for byte. `--weights` and `--diarize-weights` select individual files. The previous `--diarization-weights` and `--diarization-precision` spellings passed the same offline inference checks on CUTLASS and cuBLAS. [Model options](README.md#backends)

@@ -21,7 +21,7 @@ def main():
             if p.returncode: raise RuntimeError(f'{model}: {p.stderr[-1200:]}')
             return p.stdout.splitlines()
         plain = run([])
-        diarization = ['--diarize', '--diarization-weights', args.diarizer]
+        diarization = ['--diarize', '--diarize-weights', args.diarizer]
         labeled = [json.loads(row) for row in run(['--jsonl', *diarization])]
         readable = run(diarization)
         if len(plain)!=len(args.wavs) or len(plain)!=len(labeled): raise RuntimeError('missing files')
