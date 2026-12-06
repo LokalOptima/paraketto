@@ -3330,3 +3330,7 @@ Keeping the original FP32 partial sums in registers and quantizing four inputs p
 On the 87-minute meeting, the development benchmark decoded 52 independent chunks in 614 iterations, down from 25,697. The standalone CUTLASS decoder phase fell from 950 ms to 36 ms. That setting gave the fastest Paraketto run at 2.245 s, but the speaker-labeled transcript took 3.500 s and the first chunk took 2.357 s during joint inference.
 
 Two chunks per batch with unrestricted Nemotron window starts gave the fastest joined result tested, 3.289 s, with the first chunk ready in 0.143 s. Paraketto alone at the same width took 2.777 s. All scalar token and duration decisions, source timestamps, speaker turns and word assignments matched. The next comparison will measure the tuned Q8 and CUTLASS FP16 Nemotron projection shapes while the real ASR encoder runs. [Decision record and next experiments](docs/diarization-optimization-review.md) · [Benchmark](tests/diarization/chunks/README.md)
+
+## 2026-12-06 — Confirming the joint decoder batch size
+
+Two and three chunks per batch gave joined medians of 3.284 and 3.345 s on the 87-minute meeting. A fresh process with reversed starting order gave 3.326 and 3.330 s. Two chunks delivered the first callback about 46 ms earlier in both processes. All 32 trials matched the reference decisions and outputs. We will use two chunks for the joint path. [Paired measurements](tests/diarization/results/cross-chunk-narrow.csv)
