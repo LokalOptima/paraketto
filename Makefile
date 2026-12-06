@@ -112,6 +112,18 @@ src/audio_resample_cuda.o: src/audio_resample_cuda.cu src/audio_resample.h src/c
 
 CONFORMER_DEPS = src/paraketto_cuda.cpp src/conformer.cpp src/conformer.h src/model_defs.h src/kernels.h src/gemm.h $(SHARED_HEADERS)
 
+src/diarization/%.o: src/diarization/%.cu src/common.h
+	$(NVCC) $(NVFLAGS) -arch=$(ARCH) $(CUTLASS_INC) -c $< -o $@
+
+src/diarization/%.o: src/diarization/%.cpp src/common.h
+	$(CXX) $(CUDA_CXXFLAGS) -c $< -o $@
+
+src/diarization/frontend.o: src/diarization/frontend.h src/diarization/frontend_log.cuh
+src/diarization/sortformer_gguf.o: src/diarization/sortformer_gguf.h
+src/diarization/fp16_projection.o: src/diarization/fp16_projection.h src/cutlass_nt.cuh | third_party/cutlass/include
+src/diarization/sortformer_window.o: src/diarization/sortformer_window.h src/diarization/sortformer_gguf.h src/diarization/q8_tensorcore.cuh src/diarization/sortformer_attention.cuh src/diarization/fp16_projection.h src/diarization/speaker_cache.h
+src/diarization/speaker_cache.o: src/diarization/speaker_cache.h
+
 # CUTLASS GEMM backend (default — no cuBLAS dependency, cudart only)
 src/cutlass_gemm.o: src/cutlass_gemm.cu src/cutlass_nt.cuh src/gemm.h src/kernels.h src/common.h | third_party/cutlass/include
 	$(NVCC) $(NVFLAGS) -arch=$(ARCH) $(CUTLASS_INC) -c $< -o $@

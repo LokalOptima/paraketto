@@ -11,7 +11,7 @@ On the RTX 5070 Ti, the engine’s existing CUTLASS FP16 projection reduced both
 | 530 | CUTLASS FP16 accumulation | 2.631 | 6.532 | 36.75 | 52.40 | 0.383% |
 | 530 | CUTLASS FP32 accumulation | 3.226 | 7.094 | 36.70 | 56.92 | 0.375% |
 
-The encoder alone took 35.24–35.27 ms during these trials. Both CUTLASS modes use FP16 inputs, weights and matrix output. They keep each learned projection bias in FP32. Expanding the 124 Q8_0 weight matrices already on device took 0.84 and 0.95 ms in the two runs. Keeping the expanded weights increases persistent device storage for those matrices from 98.81 to 186.00 MiB, a difference of 87.19 MiB. The conversion timing excludes model reads, transfers and allocations.
+The encoder alone took 35.24–35.27 ms during these trials. Both CUTLASS modes use FP16 inputs, weights and matrix output. They keep each learned projection bias in FP32. The supplemental FP32-accumulator kernel uses the same tile shape with row-major output, whereas the engine’s FP16 kernel writes the transposed column-major view. The control therefore varies operand layout as well as accumulation precision. Expanding the 124 Q8_0 weight matrices already on device took 0.84 and 0.95 ms in the two runs. Keeping the expanded weights increases persistent device storage for those matrices from 98.81 to 186.00 MiB, a difference of 87.19 MiB. The conversion timing excludes model reads, transfers and allocations.
 
 ## What the replay measures
 
@@ -42,3 +42,36 @@ python3 "$exp/summarize.py" "$out/measure" "$out/results.json"
 ```
 
 The CSV files record four trials per case for each of two fresh processes. The JSON reports each process separately, including the fraction of the projection interval overlapping the encoder. It includes all four matrix families and the combined sweep. This covers one GPU, model, input and pair of window sizes. The captured 530-row sweep represents the first such window encountered in this recording.
+
+## Native full-window comparison
+
+`SortformerWindow` accepts `SortformerProjection::cutlass_fp16` for the four projections in every transformer layer. The stack and speaker projection retain Q8, so the two variants use identical stacked embeddings. Inputs are the exact mel and cache tensors captured from the released SDK. Within a window, the candidate’s own outputs feed every subsequent layer. Each measured trial replays a complete captured window four times on one stream and optionally runs one unchanged Paraketto Ultra encoder pass on another. An untimed eager pass supplies the per-backend reference for byte-level checks after every graph trial. The native test needs no SDK libraries at run time.
+
+The table uses the native register-tiled attention and corrected RoPE implementation on the private meeting. It averages the two independent process medians, with four paired trials per process.
+
+| Native model input | Q8 solo ms/window | FP16 solo ms/window | Q8 4 windows + encoder ms | FP16 4 windows + encoder ms |
+|---|---:|---:|---:|---:|
+| First, 265 rows | 3.385 | 2.469 | 45.23 | 40.77 |
+| Steady, 530 rows | 5.618 | 4.249 | 54.22 | 47.81 |
+| Final, 451 rows | 4.938 | 3.444 | 51.30 | 45.33 |
+
+Across nine independent public windows from AMI and NOTSOFAR, FP16 and Q8 differed by 0.000663 mean absolute probability over 149,384 emitted speaker-slot values. The maximum difference was 0.06296, and 50 values crossed 0.5. Both produced 71 excerpt-local turns, of which 60 had identical endpoints. The largest boundary shift was 80 ms. Against the released SDK, native Q8 achieved 0.00000396 mean absolute probability difference and reproduced 70 of 71 turns exactly, with one endpoint shifting by 10 ms. Inputs for both variants include the same SDK speaker-cache rows, so this test isolates arithmetic within each window. Whole-meeting benchmark and accuracy results use each variant’s own cache.
+
+The following adds fixtures from the public recordings prepared by `tests/diarization/accuracy/prepare.py`. The `capture_windows.sh` script uses the v0.3.1 run-chunk capture adapter. It retains the first three windows and window 247 when present. The scorer crops context and padded rows, runs the v3-offline on/off hysteresis and duration rules separately on each excerpt, and compares local turns. For whole-recording turns, the recording must instead propagate its own cache and carry the postprocessor across windows.
+
+```sh
+exp=tests/diarization/projections
+out=scratch/diarization/projections
+pub=scratch/diarization/accuracy
+"$exp/build_window.sh" "$out"
+(
+  flock 9
+  nvidia-smi
+  "$exp/capture_windows.sh" "$sdk" "$diar" "$out/public" \
+    MTG_32101 "$pub/MTG_32101/audio.wav" MTG_32346 "$pub/MTG_32346/audio.wav" \
+    ami_en2002d_2132 "$pub/ami_en2002d_2132/audio.wav"
+  "$exp/run_windows.sh" "$out" "$diar" "$asr" "$wav" "$out/full" "$out"/public/*.bin
+) 9>scratch/diarization/gpu.lock
+```
+
+[Per-window timing, replay and accuracy results](../results/q8-fp16-native-windows.json)

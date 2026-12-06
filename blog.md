@@ -3358,3 +3358,7 @@ Promoted offline batched decoding into the library. It retains emitted symbols p
 ## 2026-12-06 — Full-recording speaker cache verification
 
 Replayed the released SDK’s own embeddings and posteriors through the native GPU speaker cache. The input state matched at each of the 248 window boundaries in the full 87-minute meeting. [Reproduction](tests/diarization/state/README.md)
+
+## 2026-12-06 — Native Sortformer windows with Q8 and FP16 projections
+
+Ported the full window, from checkpoint loading to eight speaker probabilities every 10 ms. The encoder uses register-tiled attention and the reference rounding order. Production Q8 and FP16 kernels each reproduced their own outputs under concurrent Ultra inference in 13 windows. FP16 cut steady-state window time from 5.62 to 4.25 ms and the joint four-window/100-second encoder benchmark from 54.22 to 47.81 ms. Across nine public windows the two precisions returned the same 71 turns, with at most 80 ms of boundary movement. [Window parity](tests/diarization/native/README.md) · [Precision experiment](tests/diarization/projections/README.md)

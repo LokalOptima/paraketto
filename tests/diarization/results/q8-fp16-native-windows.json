@@ -1,0 +1,1497 @@
+{
+  "window-0": {
+    "mel": 2120,
+    "state": 0,
+    "emitted": 2112,
+    "timings": {
+      "none_encoder": {
+        "forward": {
+          "wall_ms": 35.14185,
+          "encoder_ms": 35.128,
+          "per_window_ms": 0.0,
+          "overlap_ms": 0.0
+        },
+        "reverse": {
+          "wall_ms": 35.2873,
+          "encoder_ms": 35.277100000000004,
+          "per_window_ms": 0.0,
+          "overlap_ms": 0.0
+        }
+      },
+      "q8_solo": {
+        "forward": {
+          "wall_ms": 13.69005,
+          "encoder_ms": 0.0,
+          "per_window_ms": 3.3965,
+          "overlap_ms": 0.0
+        },
+        "reverse": {
+          "wall_ms": 13.58695,
+          "encoder_ms": 0.0,
+          "per_window_ms": 3.3735799999999996,
+          "overlap_ms": 0.0
+        }
+      },
+      "q8_shared": {
+        "forward": {
+          "wall_ms": 45.203450000000004,
+          "encoder_ms": 36.77025,
+          "per_window_ms": 11.271650000000001,
+          "overlap_ms": 36.7635
+        },
+        "reverse": {
+          "wall_ms": 45.2523,
+          "encoder_ms": 36.8787,
+          "per_window_ms": 11.280550000000002,
+          "overlap_ms": 36.86665
+        }
+      },
+      "fp16_solo": {
+        "forward": {
+          "wall_ms": 9.95626,
+          "encoder_ms": 0.0,
+          "per_window_ms": 2.46733,
+          "overlap_ms": 0.0
+        },
+        "reverse": {
+          "wall_ms": 9.99917,
+          "encoder_ms": 0.0,
+          "per_window_ms": 2.47086,
+          "overlap_ms": 0.0
+        }
+      },
+      "fp16_shared": {
+        "forward": {
+          "wall_ms": 40.6734,
+          "encoder_ms": 36.306349999999995,
+          "per_window_ms": 10.13485,
+          "overlap_ms": 36.281400000000005
+        },
+        "reverse": {
+          "wall_ms": 40.86595,
+          "encoder_ms": 36.46685,
+          "per_window_ms": 10.18455,
+          "overlap_ms": 36.45785
+        }
+      }
+    },
+    "errors": {
+      "sdk_to_q8": {
+        "mean_absolute": 1.8388197353101597e-06,
+        "max_absolute": 0.0007095634937286377,
+        "emitted_slot_values": 16896,
+        "threshold_0.5_flips": 0,
+        "onset_flips": 0,
+        "offset_flips": 0,
+        "reference_turns": 10,
+        "candidate_turns": 10,
+        "exact_turns_in_common": 10,
+        "max_boundary_delta_ms_same_order": 0.0
+      },
+      "sdk_to_fp16": {
+        "mean_absolute": 0.00023616762867281974,
+        "max_absolute": 0.016496926546096802,
+        "emitted_slot_values": 16896,
+        "threshold_0.5_flips": 6,
+        "onset_flips": 2,
+        "offset_flips": 1,
+        "reference_turns": 10,
+        "candidate_turns": 10,
+        "exact_turns_in_common": 8,
+        "max_boundary_delta_ms_same_order": 10.0
+      },
+      "q8_to_fp16": {
+        "mean_absolute": 0.00023602856559165464,
+        "max_absolute": 0.016448527574539185,
+        "emitted_slot_values": 16896,
+        "threshold_0.5_flips": 6,
+        "onset_flips": 2,
+        "offset_flips": 1,
+        "reference_turns": 10,
+        "candidate_turns": 10,
+        "exact_turns_in_common": 8,
+        "max_boundary_delta_ms_same_order": 10.0
+      }
+    }
+  },
+  "window-1": {
+    "mel": 2128,
+    "state": 264,
+    "emitted": 2112,
+    "timings": {
+      "none_encoder": {
+        "forward": {
+          "wall_ms": 35.15445,
+          "encoder_ms": 35.14345,
+          "per_window_ms": 0.0,
+          "overlap_ms": 0.0
+        },
+        "reverse": {
+          "wall_ms": 35.2836,
+          "encoder_ms": 35.2702,
+          "per_window_ms": 0.0,
+          "overlap_ms": 0.0
+        }
+      },
+      "q8_solo": {
+        "forward": {
+          "wall_ms": 22.526899999999998,
+          "encoder_ms": 0.0,
+          "per_window_ms": 5.594165,
+          "overlap_ms": 0.0
+        },
+        "reverse": {
+          "wall_ms": 22.6104,
+          "encoder_ms": 0.0,
+          "per_window_ms": 5.641135,
+          "overlap_ms": 0.0
+        }
+      },
+      "q8_shared": {
+        "forward": {
+          "wall_ms": 54.0905,
+          "encoder_ms": 36.944,
+          "per_window_ms": 13.477,
+          "overlap_ms": 36.888000000000005
+        },
+        "reverse": {
+          "wall_ms": 54.3442,
+          "encoder_ms": 37.09265,
+          "per_window_ms": 13.554950000000002,
+          "overlap_ms": 37.0797
+        }
+      },
+      "fp16_solo": {
+        "forward": {
+          "wall_ms": 17.095750000000002,
+          "encoder_ms": 0.0,
+          "per_window_ms": 4.241875,
+          "overlap_ms": 0.0
+        },
+        "reverse": {
+          "wall_ms": 17.10645,
+          "encoder_ms": 0.0,
+          "per_window_ms": 4.252335,
+          "overlap_ms": 0.0
+        }
+      },
+      "fp16_shared": {
+        "forward": {
+          "wall_ms": 47.7502,
+          "encoder_ms": 37.052949999999996,
+          "per_window_ms": 11.9058,
+          "overlap_ms": 37.02295
+        },
+        "reverse": {
+          "wall_ms": 47.87135,
+          "encoder_ms": 37.16195,
+          "per_window_ms": 11.93455,
+          "overlap_ms": 37.1346
+        }
+      }
+    },
+    "errors": {
+      "sdk_to_q8": {
+        "mean_absolute": 1.7197115496984277e-06,
+        "max_absolute": 0.0004401206970214844,
+        "emitted_slot_values": 16896,
+        "threshold_0.5_flips": 0,
+        "onset_flips": 0,
+        "offset_flips": 0,
+        "reference_turns": 6,
+        "candidate_turns": 6,
+        "exact_turns_in_common": 6,
+        "max_boundary_delta_ms_same_order": 0.0
+      },
+      "sdk_to_fp16": {
+        "mean_absolute": 0.00014623836004882932,
+        "max_absolute": 0.02144545316696167,
+        "emitted_slot_values": 16896,
+        "threshold_0.5_flips": 2,
+        "onset_flips": 1,
+        "offset_flips": 1,
+        "reference_turns": 6,
+        "candidate_turns": 6,
+        "exact_turns_in_common": 6,
+        "max_boundary_delta_ms_same_order": 0.0
+      },
+      "q8_to_fp16": {
+        "mean_absolute": 0.00014629972190639265,
+        "max_absolute": 0.02146470546722412,
+        "emitted_slot_values": 16896,
+        "threshold_0.5_flips": 2,
+        "onset_flips": 1,
+        "offset_flips": 1,
+        "reference_turns": 6,
+        "candidate_turns": 6,
+        "exact_turns_in_common": 6,
+        "max_boundary_delta_ms_same_order": 0.0
+      }
+    }
+  },
+  "window-2": {
+    "mel": 2128,
+    "state": 264,
+    "emitted": 2112,
+    "timings": {
+      "none_encoder": {
+        "forward": {
+          "wall_ms": 35.17465,
+          "encoder_ms": 35.15435,
+          "per_window_ms": 0.0,
+          "overlap_ms": 0.0
+        },
+        "reverse": {
+          "wall_ms": 35.300399999999996,
+          "encoder_ms": 35.28725,
+          "per_window_ms": 0.0,
+          "overlap_ms": 0.0
+        }
+      },
+      "q8_solo": {
+        "forward": {
+          "wall_ms": 22.5291,
+          "encoder_ms": 0.0,
+          "per_window_ms": 5.5952850000000005,
+          "overlap_ms": 0.0
+        },
+        "reverse": {
+          "wall_ms": 22.673949999999998,
+          "encoder_ms": 0.0,
+          "per_window_ms": 5.64161,
+          "overlap_ms": 0.0
+        }
+      },
+      "q8_shared": {
+        "forward": {
+          "wall_ms": 54.09115,
+          "encoder_ms": 36.97795,
+          "per_window_ms": 13.488900000000001,
+          "overlap_ms": 36.94555
+        },
+        "reverse": {
+          "wall_ms": 54.351699999999994,
+          "encoder_ms": 37.1042,
+          "per_window_ms": 13.559149999999999,
+          "overlap_ms": 37.075450000000004
+        }
+      },
+      "fp16_solo": {
+        "forward": {
+          "wall_ms": 17.08705,
+          "encoder_ms": 0.0,
+          "per_window_ms": 4.24461,
+          "overlap_ms": 0.0
+        },
+        "reverse": {
+          "wall_ms": 17.14495,
+          "encoder_ms": 0.0,
+          "per_window_ms": 4.25385,
+          "overlap_ms": 0.0
+        }
+      },
+      "fp16_shared": {
+        "forward": {
+          "wall_ms": 47.76275,
+          "encoder_ms": 37.0496,
+          "per_window_ms": 11.9164,
+          "overlap_ms": 37.039649999999995
+        },
+        "reverse": {
+          "wall_ms": 47.864000000000004,
+          "encoder_ms": 37.14985,
+          "per_window_ms": 11.931249999999999,
+          "overlap_ms": 37.12715
+        }
+      }
+    },
+    "errors": {
+      "sdk_to_q8": {
+        "mean_absolute": 3.8692608929175946e-06,
+        "max_absolute": 0.00023356080055236816,
+        "emitted_slot_values": 16896,
+        "threshold_0.5_flips": 1,
+        "onset_flips": 0,
+        "offset_flips": 0,
+        "reference_turns": 6,
+        "candidate_turns": 6,
+        "exact_turns_in_common": 6,
+        "max_boundary_delta_ms_same_order": 0.0
+      },
+      "sdk_to_fp16": {
+        "mean_absolute": 0.0008841337025207965,
+        "max_absolute": 0.03209348022937775,
+        "emitted_slot_values": 16896,
+        "threshold_0.5_flips": 20,
+        "onset_flips": 3,
+        "offset_flips": 4,
+        "reference_turns": 6,
+        "candidate_turns": 6,
+        "exact_turns_in_common": 5,
+        "max_boundary_delta_ms_same_order": 20.0
+      },
+      "q8_to_fp16": {
+        "mean_absolute": 0.0008840162200594438,
+        "max_absolute": 0.03204162418842316,
+        "emitted_slot_values": 16896,
+        "threshold_0.5_flips": 19,
+        "onset_flips": 3,
+        "offset_flips": 4,
+        "reference_turns": 6,
+        "candidate_turns": 6,
+        "exact_turns_in_common": 5,
+        "max_boundary_delta_ms_same_order": 20.0
+      }
+    }
+  },
+  "window-247": {
+    "mel": 1495,
+    "state": 264,
+    "emitted": 1487,
+    "timings": {
+      "none_encoder": {
+        "forward": {
+          "wall_ms": 35.177800000000005,
+          "encoder_ms": 35.164699999999996,
+          "per_window_ms": 0.0,
+          "overlap_ms": 0.0
+        },
+        "reverse": {
+          "wall_ms": 35.28435,
+          "encoder_ms": 35.26995,
+          "per_window_ms": 0.0,
+          "overlap_ms": 0.0
+        }
+      },
+      "q8_solo": {
+        "forward": {
+          "wall_ms": 19.82965,
+          "encoder_ms": 0.0,
+          "per_window_ms": 4.920565,
+          "overlap_ms": 0.0
+        },
+        "reverse": {
+          "wall_ms": 19.9545,
+          "encoder_ms": 0.0,
+          "per_window_ms": 4.95522,
+          "overlap_ms": 0.0
+        }
+      },
+      "q8_shared": {
+        "forward": {
+          "wall_ms": 51.1862,
+          "encoder_ms": 37.0577,
+          "per_window_ms": 12.763950000000001,
+          "overlap_ms": 37.0137
+        },
+        "reverse": {
+          "wall_ms": 51.405,
+          "encoder_ms": 37.156400000000005,
+          "per_window_ms": 12.8112,
+          "overlap_ms": 37.12895
+        }
+      },
+      "fp16_solo": {
+        "forward": {
+          "wall_ms": 13.9155,
+          "encoder_ms": 0.0,
+          "per_window_ms": 3.43917,
+          "overlap_ms": 0.0
+        },
+        "reverse": {
+          "wall_ms": 13.931049999999999,
+          "encoder_ms": 0.0,
+          "per_window_ms": 3.44841,
+          "overlap_ms": 0.0
+        }
+      },
+      "fp16_shared": {
+        "forward": {
+          "wall_ms": 45.233850000000004,
+          "encoder_ms": 36.55495,
+          "per_window_ms": 11.2603,
+          "overlap_ms": 36.4867
+        },
+        "reverse": {
+          "wall_ms": 45.4234,
+          "encoder_ms": 36.722849999999994,
+          "per_window_ms": 11.32005,
+          "overlap_ms": 36.69795
+        }
+      }
+    },
+    "errors": {
+      "sdk_to_q8": {
+        "mean_absolute": 2.963038328891604e-06,
+        "max_absolute": 0.000504612922668457,
+        "emitted_slot_values": 11896,
+        "threshold_0.5_flips": 0,
+        "onset_flips": 0,
+        "offset_flips": 0,
+        "reference_turns": 10,
+        "candidate_turns": 10,
+        "exact_turns_in_common": 10,
+        "max_boundary_delta_ms_same_order": 0.0
+      },
+      "sdk_to_fp16": {
+        "mean_absolute": 0.0002645231755138117,
+        "max_absolute": 0.029485464096069336,
+        "emitted_slot_values": 11896,
+        "threshold_0.5_flips": 3,
+        "onset_flips": 4,
+        "offset_flips": 1,
+        "reference_turns": 10,
+        "candidate_turns": 10,
+        "exact_turns_in_common": 8,
+        "max_boundary_delta_ms_same_order": 10.0
+      },
+      "q8_to_fp16": {
+        "mean_absolute": 0.00026463773402442996,
+        "max_absolute": 0.029409468173980713,
+        "emitted_slot_values": 11896,
+        "threshold_0.5_flips": 3,
+        "onset_flips": 4,
+        "offset_flips": 1,
+        "reference_turns": 10,
+        "candidate_turns": 10,
+        "exact_turns_in_common": 8,
+        "max_boundary_delta_ms_same_order": 10.0
+      }
+    }
+  },
+  "MTG_32101-window-0": {
+    "mel": 2120,
+    "state": 0,
+    "emitted": 2112,
+    "timings": {
+      "none_encoder": {
+        "forward": {
+          "wall_ms": 35.1888,
+          "encoder_ms": 35.17035,
+          "per_window_ms": 0.0,
+          "overlap_ms": 0.0
+        },
+        "reverse": {
+          "wall_ms": 35.2855,
+          "encoder_ms": 35.26745,
+          "per_window_ms": 0.0,
+          "overlap_ms": 0.0
+        }
+      },
+      "q8_solo": {
+        "forward": {
+          "wall_ms": 13.5384,
+          "encoder_ms": 0.0,
+          "per_window_ms": 3.36048,
+          "overlap_ms": 0.0
+        },
+        "reverse": {
+          "wall_ms": 13.63095,
+          "encoder_ms": 0.0,
+          "per_window_ms": 3.37338,
+          "overlap_ms": 0.0
+        }
+      },
+      "q8_shared": {
+        "forward": {
+          "wall_ms": 45.112049999999996,
+          "encoder_ms": 36.777249999999995,
+          "per_window_ms": 11.24325,
+          "overlap_ms": 36.7359
+        },
+        "reverse": {
+          "wall_ms": 45.2354,
+          "encoder_ms": 36.85935,
+          "per_window_ms": 11.278099999999998,
+          "overlap_ms": 36.8518
+        }
+      },
+      "fp16_solo": {
+        "forward": {
+          "wall_ms": 10.016449999999999,
+          "encoder_ms": 0.0,
+          "per_window_ms": 2.46659,
+          "overlap_ms": 0.0
+        },
+        "reverse": {
+          "wall_ms": 10.04335,
+          "encoder_ms": 0.0,
+          "per_window_ms": 2.471465,
+          "overlap_ms": 0.0
+        }
+      },
+      "fp16_shared": {
+        "forward": {
+          "wall_ms": 40.7275,
+          "encoder_ms": 36.3442,
+          "per_window_ms": 10.145299999999999,
+          "overlap_ms": 36.298950000000005
+        },
+        "reverse": {
+          "wall_ms": 40.80995,
+          "encoder_ms": 36.42555,
+          "per_window_ms": 10.16835,
+          "overlap_ms": 36.3921
+        }
+      }
+    },
+    "errors": {
+      "sdk_to_q8": {
+        "mean_absolute": 1.3295570579739432e-06,
+        "max_absolute": 0.00019302964210510254,
+        "emitted_slot_values": 16896,
+        "threshold_0.5_flips": 0,
+        "onset_flips": 0,
+        "offset_flips": 0,
+        "reference_turns": 1,
+        "candidate_turns": 1,
+        "exact_turns_in_common": 1,
+        "max_boundary_delta_ms_same_order": 0.0
+      },
+      "sdk_to_fp16": {
+        "mean_absolute": 0.0001315181333545958,
+        "max_absolute": 0.017207488417625427,
+        "emitted_slot_values": 16896,
+        "threshold_0.5_flips": 0,
+        "onset_flips": 0,
+        "offset_flips": 0,
+        "reference_turns": 1,
+        "candidate_turns": 1,
+        "exact_turns_in_common": 1,
+        "max_boundary_delta_ms_same_order": 0.0
+      },
+      "q8_to_fp16": {
+        "mean_absolute": 0.00013149410377915734,
+        "max_absolute": 0.01726137101650238,
+        "emitted_slot_values": 16896,
+        "threshold_0.5_flips": 0,
+        "onset_flips": 0,
+        "offset_flips": 0,
+        "reference_turns": 1,
+        "candidate_turns": 1,
+        "exact_turns_in_common": 1,
+        "max_boundary_delta_ms_same_order": 0.0
+      }
+    }
+  },
+  "MTG_32101-window-1": {
+    "mel": 2128,
+    "state": 264,
+    "emitted": 2112,
+    "timings": {
+      "none_encoder": {
+        "forward": {
+          "wall_ms": 35.18605,
+          "encoder_ms": 35.169799999999995,
+          "per_window_ms": 0.0,
+          "overlap_ms": 0.0
+        },
+        "reverse": {
+          "wall_ms": 35.2845,
+          "encoder_ms": 35.272,
+          "per_window_ms": 0.0,
+          "overlap_ms": 0.0
+        }
+      },
+      "q8_solo": {
+        "forward": {
+          "wall_ms": 22.4778,
+          "encoder_ms": 0.0,
+          "per_window_ms": 5.5964,
+          "overlap_ms": 0.0
+        },
+        "reverse": {
+          "wall_ms": 22.67865,
+          "encoder_ms": 0.0,
+          "per_window_ms": 5.6415,
+          "overlap_ms": 0.0
+        }
+      },
+      "q8_shared": {
+        "forward": {
+          "wall_ms": 54.0745,
+          "encoder_ms": 36.980199999999996,
+          "per_window_ms": 13.4884,
+          "overlap_ms": 36.9691
+        },
+        "reverse": {
+          "wall_ms": 54.355900000000005,
+          "encoder_ms": 37.1327,
+          "per_window_ms": 13.57345,
+          "overlap_ms": 37.11835
+        }
+      },
+      "fp16_solo": {
+        "forward": {
+          "wall_ms": 17.0564,
+          "encoder_ms": 0.0,
+          "per_window_ms": 4.242165,
+          "overlap_ms": 0.0
+        },
+        "reverse": {
+          "wall_ms": 17.15295,
+          "encoder_ms": 0.0,
+          "per_window_ms": 4.251725,
+          "overlap_ms": 0.0
+        }
+      },
+      "fp16_shared": {
+        "forward": {
+          "wall_ms": 47.74015,
+          "encoder_ms": 37.061350000000004,
+          "per_window_ms": 11.9036,
+          "overlap_ms": 37.04885
+        },
+        "reverse": {
+          "wall_ms": 47.85095,
+          "encoder_ms": 37.12995,
+          "per_window_ms": 11.9228,
+          "overlap_ms": 37.0897
+        }
+      }
+    },
+    "errors": {
+      "sdk_to_q8": {
+        "mean_absolute": 6.523145340595701e-06,
+        "max_absolute": 0.0005072951316833496,
+        "emitted_slot_values": 16896,
+        "threshold_0.5_flips": 0,
+        "onset_flips": 0,
+        "offset_flips": 0,
+        "reference_turns": 8,
+        "candidate_turns": 8,
+        "exact_turns_in_common": 8,
+        "max_boundary_delta_ms_same_order": 0.0
+      },
+      "sdk_to_fp16": {
+        "mean_absolute": 0.001100170858665856,
+        "max_absolute": 0.03359264135360718,
+        "emitted_slot_values": 16896,
+        "threshold_0.5_flips": 5,
+        "onset_flips": 6,
+        "offset_flips": 5,
+        "reference_turns": 8,
+        "candidate_turns": 8,
+        "exact_turns_in_common": 6,
+        "max_boundary_delta_ms_same_order": 10.0
+      },
+      "q8_to_fp16": {
+        "mean_absolute": 0.0011001978100343506,
+        "max_absolute": 0.03359547257423401,
+        "emitted_slot_values": 16896,
+        "threshold_0.5_flips": 5,
+        "onset_flips": 6,
+        "offset_flips": 5,
+        "reference_turns": 8,
+        "candidate_turns": 8,
+        "exact_turns_in_common": 6,
+        "max_boundary_delta_ms_same_order": 10.0
+      }
+    }
+  },
+  "MTG_32101-window-2": {
+    "mel": 2128,
+    "state": 264,
+    "emitted": 2112,
+    "timings": {
+      "none_encoder": {
+        "forward": {
+          "wall_ms": 35.19,
+          "encoder_ms": 35.174549999999996,
+          "per_window_ms": 0.0,
+          "overlap_ms": 0.0
+        },
+        "reverse": {
+          "wall_ms": 35.23555,
+          "encoder_ms": 35.222350000000006,
+          "per_window_ms": 0.0,
+          "overlap_ms": 0.0
+        }
+      },
+      "q8_solo": {
+        "forward": {
+          "wall_ms": 22.5086,
+          "encoder_ms": 0.0,
+          "per_window_ms": 5.5953,
+          "overlap_ms": 0.0
+        },
+        "reverse": {
+          "wall_ms": 22.703000000000003,
+          "encoder_ms": 0.0,
+          "per_window_ms": 5.636035,
+          "overlap_ms": 0.0
+        }
+      },
+      "q8_shared": {
+        "forward": {
+          "wall_ms": 54.1443,
+          "encoder_ms": 36.987300000000005,
+          "per_window_ms": 13.4957,
+          "overlap_ms": 36.9455
+        },
+        "reverse": {
+          "wall_ms": 54.383799999999994,
+          "encoder_ms": 37.112849999999995,
+          "per_window_ms": 13.5616,
+          "overlap_ms": 37.086200000000005
+        }
+      },
+      "fp16_solo": {
+        "forward": {
+          "wall_ms": 17.10745,
+          "encoder_ms": 0.0,
+          "per_window_ms": 4.2455,
+          "overlap_ms": 0.0
+        },
+        "reverse": {
+          "wall_ms": 17.16315,
+          "encoder_ms": 0.0,
+          "per_window_ms": 4.25329,
+          "overlap_ms": 0.0
+        }
+      },
+      "fp16_shared": {
+        "forward": {
+          "wall_ms": 47.77905,
+          "encoder_ms": 37.06035,
+          "per_window_ms": 11.919599999999999,
+          "overlap_ms": 37.03305
+        },
+        "reverse": {
+          "wall_ms": 47.86450000000001,
+          "encoder_ms": 37.146950000000004,
+          "per_window_ms": 11.923100000000002,
+          "overlap_ms": 37.083600000000004
+        }
+      }
+    },
+    "errors": {
+      "sdk_to_q8": {
+        "mean_absolute": 1.1462509548390818e-05,
+        "max_absolute": 0.0005990862846374512,
+        "emitted_slot_values": 16896,
+        "threshold_0.5_flips": 0,
+        "onset_flips": 0,
+        "offset_flips": 0,
+        "reference_turns": 12,
+        "candidate_turns": 12,
+        "exact_turns_in_common": 12,
+        "max_boundary_delta_ms_same_order": 0.0
+      },
+      "sdk_to_fp16": {
+        "mean_absolute": 0.002165648657257923,
+        "max_absolute": 0.058905452489852905,
+        "emitted_slot_values": 16896,
+        "threshold_0.5_flips": 25,
+        "onset_flips": 25,
+        "offset_flips": 4,
+        "reference_turns": 12,
+        "candidate_turns": 12,
+        "exact_turns_in_common": 9,
+        "max_boundary_delta_ms_same_order": 30.0
+      },
+      "q8_to_fp16": {
+        "mean_absolute": 0.002165691573723392,
+        "max_absolute": 0.05891817808151245,
+        "emitted_slot_values": 16896,
+        "threshold_0.5_flips": 25,
+        "onset_flips": 25,
+        "offset_flips": 4,
+        "reference_turns": 12,
+        "candidate_turns": 12,
+        "exact_turns_in_common": 9,
+        "max_boundary_delta_ms_same_order": 30.0
+      }
+    }
+  },
+  "MTG_32346-window-0": {
+    "mel": 2120,
+    "state": 0,
+    "emitted": 2112,
+    "timings": {
+      "none_encoder": {
+        "forward": {
+          "wall_ms": 35.1931,
+          "encoder_ms": 35.176550000000006,
+          "per_window_ms": 0.0,
+          "overlap_ms": 0.0
+        },
+        "reverse": {
+          "wall_ms": 35.26885,
+          "encoder_ms": 35.2516,
+          "per_window_ms": 0.0,
+          "overlap_ms": 0.0
+        }
+      },
+      "q8_solo": {
+        "forward": {
+          "wall_ms": 13.58765,
+          "encoder_ms": 0.0,
+          "per_window_ms": 3.3607,
+          "overlap_ms": 0.0
+        },
+        "reverse": {
+          "wall_ms": 13.62695,
+          "encoder_ms": 0.0,
+          "per_window_ms": 3.37188,
+          "overlap_ms": 0.0
+        }
+      },
+      "q8_shared": {
+        "forward": {
+          "wall_ms": 45.1339,
+          "encoder_ms": 36.78145,
+          "per_window_ms": 11.24535,
+          "overlap_ms": 36.7414
+        },
+        "reverse": {
+          "wall_ms": 45.236000000000004,
+          "encoder_ms": 36.85965,
+          "per_window_ms": 11.268799999999999,
+          "overlap_ms": 36.8065
+        }
+      },
+      "fp16_solo": {
+        "forward": {
+          "wall_ms": 10.01145,
+          "encoder_ms": 0.0,
+          "per_window_ms": 2.46667,
+          "overlap_ms": 0.0
+        },
+        "reverse": {
+          "wall_ms": 10.04495,
+          "encoder_ms": 0.0,
+          "per_window_ms": 2.473,
+          "overlap_ms": 0.0
+        }
+      },
+      "fp16_shared": {
+        "forward": {
+          "wall_ms": 40.70855,
+          "encoder_ms": 36.3364,
+          "per_window_ms": 10.1433,
+          "overlap_ms": 36.3135
+        },
+        "reverse": {
+          "wall_ms": 40.8297,
+          "encoder_ms": 36.44825,
+          "per_window_ms": 10.1695,
+          "overlap_ms": 36.412
+        }
+      }
+    },
+    "errors": {
+      "sdk_to_q8": {
+        "mean_absolute": 3.295113373445879e-06,
+        "max_absolute": 0.00034339725971221924,
+        "emitted_slot_values": 16896,
+        "threshold_0.5_flips": 0,
+        "onset_flips": 0,
+        "offset_flips": 2,
+        "reference_turns": 7,
+        "candidate_turns": 7,
+        "exact_turns_in_common": 6,
+        "max_boundary_delta_ms_same_order": 10.0
+      },
+      "sdk_to_fp16": {
+        "mean_absolute": 0.00039907290472584203,
+        "max_absolute": 0.02535325288772583,
+        "emitted_slot_values": 16896,
+        "threshold_0.5_flips": 3,
+        "onset_flips": 8,
+        "offset_flips": 19,
+        "reference_turns": 7,
+        "candidate_turns": 7,
+        "exact_turns_in_common": 5,
+        "max_boundary_delta_ms_same_order": 70.0
+      },
+      "q8_to_fp16": {
+        "mean_absolute": 0.00039896468203183885,
+        "max_absolute": 0.025322437286376953,
+        "emitted_slot_values": 16896,
+        "threshold_0.5_flips": 3,
+        "onset_flips": 8,
+        "offset_flips": 21,
+        "reference_turns": 7,
+        "candidate_turns": 7,
+        "exact_turns_in_common": 5,
+        "max_boundary_delta_ms_same_order": 80.0
+      }
+    }
+  },
+  "MTG_32346-window-1": {
+    "mel": 2128,
+    "state": 264,
+    "emitted": 2112,
+    "timings": {
+      "none_encoder": {
+        "forward": {
+          "wall_ms": 35.17985,
+          "encoder_ms": 35.16415,
+          "per_window_ms": 0.0,
+          "overlap_ms": 0.0
+        },
+        "reverse": {
+          "wall_ms": 35.2778,
+          "encoder_ms": 35.266,
+          "per_window_ms": 0.0,
+          "overlap_ms": 0.0
+        }
+      },
+      "q8_solo": {
+        "forward": {
+          "wall_ms": 22.534599999999998,
+          "encoder_ms": 0.0,
+          "per_window_ms": 5.596985,
+          "overlap_ms": 0.0
+        },
+        "reverse": {
+          "wall_ms": 22.7489,
+          "encoder_ms": 0.0,
+          "per_window_ms": 5.642115,
+          "overlap_ms": 0.0
+        }
+      },
+      "q8_shared": {
+        "forward": {
+          "wall_ms": 54.057100000000005,
+          "encoder_ms": 36.98585,
+          "per_window_ms": 13.487200000000001,
+          "overlap_ms": 36.9434
+        },
+        "reverse": {
+          "wall_ms": 54.34325,
+          "encoder_ms": 37.09625,
+          "per_window_ms": 13.54635,
+          "overlap_ms": 37.05345
+        }
+      },
+      "fp16_solo": {
+        "forward": {
+          "wall_ms": 17.123,
+          "encoder_ms": 0.0,
+          "per_window_ms": 4.24266,
+          "overlap_ms": 0.0
+        },
+        "reverse": {
+          "wall_ms": 17.13845,
+          "encoder_ms": 0.0,
+          "per_window_ms": 4.253064999999999,
+          "overlap_ms": 0.0
+        }
+      },
+      "fp16_shared": {
+        "forward": {
+          "wall_ms": 47.76925,
+          "encoder_ms": 37.081,
+          "per_window_ms": 11.90605,
+          "overlap_ms": 37.0484
+        },
+        "reverse": {
+          "wall_ms": 47.85155,
+          "encoder_ms": 37.132000000000005,
+          "per_window_ms": 11.926449999999999,
+          "overlap_ms": 37.1002
+        }
+      }
+    },
+    "errors": {
+      "sdk_to_q8": {
+        "mean_absolute": 3.5613165034054276e-06,
+        "max_absolute": 0.0005280375480651855,
+        "emitted_slot_values": 16896,
+        "threshold_0.5_flips": 0,
+        "onset_flips": 0,
+        "offset_flips": 0,
+        "reference_turns": 8,
+        "candidate_turns": 8,
+        "exact_turns_in_common": 8,
+        "max_boundary_delta_ms_same_order": 0.0
+      },
+      "sdk_to_fp16": {
+        "mean_absolute": 0.0005047481762334723,
+        "max_absolute": 0.04668965935707092,
+        "emitted_slot_values": 16896,
+        "threshold_0.5_flips": 3,
+        "onset_flips": 1,
+        "offset_flips": 6,
+        "reference_turns": 8,
+        "candidate_turns": 8,
+        "exact_turns_in_common": 7,
+        "max_boundary_delta_ms_same_order": 10.0
+      },
+      "q8_to_fp16": {
+        "mean_absolute": 0.0005047410058913181,
+        "max_absolute": 0.04672127962112427,
+        "emitted_slot_values": 16896,
+        "threshold_0.5_flips": 3,
+        "onset_flips": 1,
+        "offset_flips": 6,
+        "reference_turns": 8,
+        "candidate_turns": 8,
+        "exact_turns_in_common": 7,
+        "max_boundary_delta_ms_same_order": 10.0
+      }
+    }
+  },
+  "MTG_32346-window-2": {
+    "mel": 2128,
+    "state": 264,
+    "emitted": 2112,
+    "timings": {
+      "none_encoder": {
+        "forward": {
+          "wall_ms": 35.174350000000004,
+          "encoder_ms": 35.1596,
+          "per_window_ms": 0.0,
+          "overlap_ms": 0.0
+        },
+        "reverse": {
+          "wall_ms": 35.2718,
+          "encoder_ms": 35.255849999999995,
+          "per_window_ms": 0.0,
+          "overlap_ms": 0.0
+        }
+      },
+      "q8_solo": {
+        "forward": {
+          "wall_ms": 22.5333,
+          "encoder_ms": 0.0,
+          "per_window_ms": 5.59661,
+          "overlap_ms": 0.0
+        },
+        "reverse": {
+          "wall_ms": 22.7153,
+          "encoder_ms": 0.0,
+          "per_window_ms": 5.640245,
+          "overlap_ms": 0.0
+        }
+      },
+      "q8_shared": {
+        "forward": {
+          "wall_ms": 54.09445,
+          "encoder_ms": 37.03515,
+          "per_window_ms": 13.49585,
+          "overlap_ms": 36.98495
+        },
+        "reverse": {
+          "wall_ms": 54.35405,
+          "encoder_ms": 37.10125,
+          "per_window_ms": 13.54585,
+          "overlap_ms": 37.04785
+        }
+      },
+      "fp16_solo": {
+        "forward": {
+          "wall_ms": 17.104,
+          "encoder_ms": 0.0,
+          "per_window_ms": 4.2461649999999995,
+          "overlap_ms": 0.0
+        },
+        "reverse": {
+          "wall_ms": 17.159399999999998,
+          "encoder_ms": 0.0,
+          "per_window_ms": 4.251250000000001,
+          "overlap_ms": 0.0
+        }
+      },
+      "fp16_shared": {
+        "forward": {
+          "wall_ms": 47.750699999999995,
+          "encoder_ms": 37.072500000000005,
+          "per_window_ms": 11.9024,
+          "overlap_ms": 37.0369
+        },
+        "reverse": {
+          "wall_ms": 47.817750000000004,
+          "encoder_ms": 37.0999,
+          "per_window_ms": 11.91305,
+          "overlap_ms": 37.0518
+        }
+      }
+    },
+    "errors": {
+      "sdk_to_q8": {
+        "mean_absolute": 5.3306328140552715e-06,
+        "max_absolute": 0.00026866793632507324,
+        "emitted_slot_values": 16896,
+        "threshold_0.5_flips": 1,
+        "onset_flips": 0,
+        "offset_flips": 0,
+        "reference_turns": 9,
+        "candidate_turns": 9,
+        "exact_turns_in_common": 9,
+        "max_boundary_delta_ms_same_order": 0.0
+      },
+      "sdk_to_fp16": {
+        "mean_absolute": 0.0012198879109377753,
+        "max_absolute": 0.06291843950748444,
+        "emitted_slot_values": 16896,
+        "threshold_0.5_flips": 9,
+        "onset_flips": 11,
+        "offset_flips": 6,
+        "reference_turns": 9,
+        "candidate_turns": 9,
+        "exact_turns_in_common": 7,
+        "max_boundary_delta_ms_same_order": 10.0
+      },
+      "q8_to_fp16": {
+        "mean_absolute": 0.0012196944905393011,
+        "max_absolute": 0.06296281516551971,
+        "emitted_slot_values": 16896,
+        "threshold_0.5_flips": 10,
+        "onset_flips": 11,
+        "offset_flips": 6,
+        "reference_turns": 9,
+        "candidate_turns": 9,
+        "exact_turns_in_common": 7,
+        "max_boundary_delta_ms_same_order": 10.0
+      }
+    }
+  },
+  "ami_en2002d_2132-window-0": {
+    "mel": 2120,
+    "state": 0,
+    "emitted": 2112,
+    "timings": {
+      "none_encoder": {
+        "forward": {
+          "wall_ms": 35.1914,
+          "encoder_ms": 35.17285,
+          "per_window_ms": 0.0,
+          "overlap_ms": 0.0
+        },
+        "reverse": {
+          "wall_ms": 35.219300000000004,
+          "encoder_ms": 35.204350000000005,
+          "per_window_ms": 0.0,
+          "overlap_ms": 0.0
+        }
+      },
+      "q8_solo": {
+        "forward": {
+          "wall_ms": 13.58765,
+          "encoder_ms": 0.0,
+          "per_window_ms": 3.36162,
+          "overlap_ms": 0.0
+        },
+        "reverse": {
+          "wall_ms": 13.6171,
+          "encoder_ms": 0.0,
+          "per_window_ms": 3.368685,
+          "overlap_ms": 0.0
+        }
+      },
+      "q8_shared": {
+        "forward": {
+          "wall_ms": 45.1326,
+          "encoder_ms": 36.7881,
+          "per_window_ms": 11.2493,
+          "overlap_ms": 36.7621
+        },
+        "reverse": {
+          "wall_ms": 45.23635,
+          "encoder_ms": 36.83785,
+          "per_window_ms": 11.2696,
+          "overlap_ms": 36.8117
+        }
+      },
+      "fp16_solo": {
+        "forward": {
+          "wall_ms": 10.006219999999999,
+          "encoder_ms": 0.0,
+          "per_window_ms": 2.466245,
+          "overlap_ms": 0.0
+        },
+        "reverse": {
+          "wall_ms": 10.011880000000001,
+          "encoder_ms": 0.0,
+          "per_window_ms": 2.47067,
+          "overlap_ms": 0.0
+        }
+      },
+      "fp16_shared": {
+        "forward": {
+          "wall_ms": 40.727999999999994,
+          "encoder_ms": 36.36525,
+          "per_window_ms": 10.15735,
+          "overlap_ms": 36.3542
+        },
+        "reverse": {
+          "wall_ms": 40.78595,
+          "encoder_ms": 36.400400000000005,
+          "per_window_ms": 10.1655,
+          "overlap_ms": 36.3839
+        }
+      }
+    },
+    "errors": {
+      "sdk_to_q8": {
+        "mean_absolute": 9.391500340382683e-07,
+        "max_absolute": 0.0011083483695983887,
+        "emitted_slot_values": 16896,
+        "threshold_0.5_flips": 0,
+        "onset_flips": 0,
+        "offset_flips": 0,
+        "reference_turns": 7,
+        "candidate_turns": 7,
+        "exact_turns_in_common": 7,
+        "max_boundary_delta_ms_same_order": 0.0
+      },
+      "sdk_to_fp16": {
+        "mean_absolute": 8.969736573184793e-05,
+        "max_absolute": 0.026513099670410156,
+        "emitted_slot_values": 16896,
+        "threshold_0.5_flips": 2,
+        "onset_flips": 3,
+        "offset_flips": 2,
+        "reference_turns": 7,
+        "candidate_turns": 7,
+        "exact_turns_in_common": 6,
+        "max_boundary_delta_ms_same_order": 10.0
+      },
+      "q8_to_fp16": {
+        "mean_absolute": 8.969693044268266e-05,
+        "max_absolute": 0.026150405406951904,
+        "emitted_slot_values": 16896,
+        "threshold_0.5_flips": 2,
+        "onset_flips": 3,
+        "offset_flips": 2,
+        "reference_turns": 7,
+        "candidate_turns": 7,
+        "exact_turns_in_common": 6,
+        "max_boundary_delta_ms_same_order": 10.0
+      }
+    }
+  },
+  "ami_en2002d_2132-window-1": {
+    "mel": 2128,
+    "state": 264,
+    "emitted": 2112,
+    "timings": {
+      "none_encoder": {
+        "forward": {
+          "wall_ms": 35.2275,
+          "encoder_ms": 35.2123,
+          "per_window_ms": 0.0,
+          "overlap_ms": 0.0
+        },
+        "reverse": {
+          "wall_ms": 35.214299999999994,
+          "encoder_ms": 35.200450000000004,
+          "per_window_ms": 0.0,
+          "overlap_ms": 0.0
+        }
+      },
+      "q8_solo": {
+        "forward": {
+          "wall_ms": 22.57065,
+          "encoder_ms": 0.0,
+          "per_window_ms": 5.59597,
+          "overlap_ms": 0.0
+        },
+        "reverse": {
+          "wall_ms": 22.69125,
+          "encoder_ms": 0.0,
+          "per_window_ms": 5.632945,
+          "overlap_ms": 0.0
+        }
+      },
+      "q8_shared": {
+        "forward": {
+          "wall_ms": 54.1635,
+          "encoder_ms": 36.981300000000005,
+          "per_window_ms": 13.49915,
+          "overlap_ms": 36.947950000000006
+        },
+        "reverse": {
+          "wall_ms": 54.337199999999996,
+          "encoder_ms": 37.040850000000006,
+          "per_window_ms": 13.5459,
+          "overlap_ms": 37.013149999999996
+        }
+      },
+      "fp16_solo": {
+        "forward": {
+          "wall_ms": 17.085700000000003,
+          "encoder_ms": 0.0,
+          "per_window_ms": 4.24552,
+          "overlap_ms": 0.0
+        },
+        "reverse": {
+          "wall_ms": 17.16055,
+          "encoder_ms": 0.0,
+          "per_window_ms": 4.252255,
+          "overlap_ms": 0.0
+        }
+      },
+      "fp16_shared": {
+        "forward": {
+          "wall_ms": 47.88195,
+          "encoder_ms": 37.1442,
+          "per_window_ms": 11.92335,
+          "overlap_ms": 37.07425
+        },
+        "reverse": {
+          "wall_ms": 47.8134,
+          "encoder_ms": 37.1101,
+          "per_window_ms": 11.916699999999999,
+          "overlap_ms": 37.077749999999995
+        }
+      }
+    },
+    "errors": {
+      "sdk_to_q8": {
+        "mean_absolute": 1.3392948163450241e-06,
+        "max_absolute": 0.000673443078994751,
+        "emitted_slot_values": 16896,
+        "threshold_0.5_flips": 0,
+        "onset_flips": 0,
+        "offset_flips": 0,
+        "reference_turns": 7,
+        "candidate_turns": 7,
+        "exact_turns_in_common": 7,
+        "max_boundary_delta_ms_same_order": 0.0
+      },
+      "sdk_to_fp16": {
+        "mean_absolute": 0.00015412514328709152,
+        "max_absolute": 0.02156713604927063,
+        "emitted_slot_values": 16896,
+        "threshold_0.5_flips": 0,
+        "onset_flips": 1,
+        "offset_flips": 1,
+        "reference_turns": 7,
+        "candidate_turns": 7,
+        "exact_turns_in_common": 7,
+        "max_boundary_delta_ms_same_order": 0.0
+      },
+      "q8_to_fp16": {
+        "mean_absolute": 0.00015421201674337926,
+        "max_absolute": 0.02154541015625,
+        "emitted_slot_values": 16896,
+        "threshold_0.5_flips": 0,
+        "onset_flips": 1,
+        "offset_flips": 1,
+        "reference_turns": 7,
+        "candidate_turns": 7,
+        "exact_turns_in_common": 7,
+        "max_boundary_delta_ms_same_order": 0.0
+      }
+    }
+  },
+  "ami_en2002d_2132-window-2": {
+    "mel": 1785,
+    "state": 264,
+    "emitted": 1777,
+    "timings": {
+      "none_encoder": {
+        "forward": {
+          "wall_ms": 35.199600000000004,
+          "encoder_ms": 35.186899999999994,
+          "per_window_ms": 0.0,
+          "overlap_ms": 0.0
+        },
+        "reverse": {
+          "wall_ms": 35.1804,
+          "encoder_ms": 35.16685,
+          "per_window_ms": 0.0,
+          "overlap_ms": 0.0
+        }
+      },
+      "q8_solo": {
+        "forward": {
+          "wall_ms": 20.2202,
+          "encoder_ms": 0.0,
+          "per_window_ms": 5.0178650000000005,
+          "overlap_ms": 0.0
+        },
+        "reverse": {
+          "wall_ms": 20.27415,
+          "encoder_ms": 0.0,
+          "per_window_ms": 5.033575,
+          "overlap_ms": 0.0
+        }
+      },
+      "q8_shared": {
+        "forward": {
+          "wall_ms": 51.689750000000004,
+          "encoder_ms": 37.1395,
+          "per_window_ms": 12.88675,
+          "overlap_ms": 37.10265
+        },
+        "reverse": {
+          "wall_ms": 51.67595,
+          "encoder_ms": 37.19265,
+          "per_window_ms": 12.88175,
+          "overlap_ms": 37.147149999999996
+        }
+      },
+      "fp16_solo": {
+        "forward": {
+          "wall_ms": 14.27035,
+          "encoder_ms": 0.0,
+          "per_window_ms": 3.5313299999999996,
+          "overlap_ms": 0.0
+        },
+        "reverse": {
+          "wall_ms": 14.2544,
+          "encoder_ms": 0.0,
+          "per_window_ms": 3.53339,
+          "overlap_ms": 0.0
+        }
+      },
+      "fp16_shared": {
+        "forward": {
+          "wall_ms": 45.5426,
+          "encoder_ms": 36.64075,
+          "per_window_ms": 11.3416,
+          "overlap_ms": 36.56965
+        },
+        "reverse": {
+          "wall_ms": 45.5589,
+          "encoder_ms": 36.65725,
+          "per_window_ms": 11.36045,
+          "overlap_ms": 36.6405
+        }
+      }
+    },
+    "errors": {
+      "sdk_to_q8": {
+        "mean_absolute": 1.474056761099744e-06,
+        "max_absolute": 0.0008540451526641846,
+        "emitted_slot_values": 14216,
+        "threshold_0.5_flips": 0,
+        "onset_flips": 0,
+        "offset_flips": 0,
+        "reference_turns": 12,
+        "candidate_turns": 12,
+        "exact_turns_in_common": 12,
+        "max_boundary_delta_ms_same_order": 0.0
+      },
+      "sdk_to_fp16": {
+        "mean_absolute": 0.00011562266267702125,
+        "max_absolute": 0.044177740812301636,
+        "emitted_slot_values": 14216,
+        "threshold_0.5_flips": 2,
+        "onset_flips": 3,
+        "offset_flips": 0,
+        "reference_turns": 12,
+        "candidate_turns": 12,
+        "exact_turns_in_common": 12,
+        "max_boundary_delta_ms_same_order": 0.0
+      },
+      "q8_to_fp16": {
+        "mean_absolute": 0.00011543853348219008,
+        "max_absolute": 0.04422441124916077,
+        "emitted_slot_values": 14216,
+        "threshold_0.5_flips": 2,
+        "onset_flips": 3,
+        "offset_flips": 0,
+        "reference_turns": 12,
+        "candidate_turns": 12,
+        "exact_turns_in_common": 12,
+        "max_boundary_delta_ms_same_order": 0.0
+      }
+    }
+  }
+}

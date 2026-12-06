@@ -14,10 +14,10 @@ cuda=${CUDA_HOME:-/usr/local/cuda}
     --cudart shared -I"$ggml/include" -I"$ggml/src" -I"$ggml/src/ggml-cuda" \
     "$src/sdk.cu" -L"$sdk/lib" -lggml-cuda -lggml-base -o "$out/projection-sdk.so"
 "$cuda/bin/nvcc" -std=c++17 -O3 -arch="$arch" --cudart shared --expt-relaxed-constexpr -I"$root/third_party/cutlass/include" -c "$src/casts.cu" -o "$out/casts.o"
-make -s -C "$root" ARCH="$arch" src/weights.o src/cutlass_gemm.o src/kernels.o src/audio_resample.o src/audio_resample_cuda.o
+make -s -C "$root" ARCH="$arch" src/chunk_decoder.o src/weights.o src/cutlass_gemm.o src/kernels.o src/audio_resample.o src/audio_resample_cuda.o
 "${CXX:-g++}" -std=c++17 -O3 -march=native -Wno-deprecated-declarations -I"$root/src" -I"$root/third_party" \
     -I"$cuda/include" -I"$ggml/include" "$src/bench.cpp" "$root/src/conformer.cpp" "$out/casts.o" \
-    "$root/src/weights.o" "$root/src/cutlass_gemm.o" "$root/src/kernels.o" \
+    "$root/src/chunk_decoder.o" "$root/src/weights.o" "$root/src/cutlass_gemm.o" "$root/src/kernels.o" \
     "$root/src/audio_resample.o" "$root/src/audio_resample_cuda.o" \
     -L"$out" -Wl,-rpath,'$ORIGIN' -l:projection-sdk.so \
     -L"$sdk/lib" -Wl,-rpath-link,"$sdk/lib" -lggml-cuda -lggml-base \
