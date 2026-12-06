@@ -53,6 +53,7 @@ class ModelSelectionCLI(unittest.TestCase):
             (("--weights", "--model", "ultra"), "requires"),
             (("--modle", "ultra", "audio.wav"), "Unknown option"),
             (("--diarize",), "No WAV files"),
+            (("--jsonl", "audio.wav"), "--jsonl requires --diarize"),
             (("--server", "--diarize"), "command-line mode"),
             (("--diarization-weights", "--diarize"), "requires a file path"),
             (("--diarization-weights", "custom", "audio.wav"), "requires --diarize"),

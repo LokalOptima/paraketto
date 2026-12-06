@@ -112,10 +112,22 @@ The TDT decoder supplies word timestamps on the original recording timeline. For
 
 ### Speaker-labeled meeting transcripts
 
-Add `--diarize` to run Nemotron 3 Diarization alongside transcription on the same GPU. Each WAV produces one JSON object on stdout.
+Add `--diarize` to run Nemotron 3 Diarization alongside transcription on the same GPU. The CLI writes one line per speaker change. A speaker keeps the same label throughout a file, and a blank line separates recordings.
 
 ```bash
-./paraketto.cuda --diarize meeting.wav > meeting.jsonl
+./paraketto.cuda --diarize meeting.wav > meeting.txt
+```
+
+```text
+S1: Can everyone hear me?
+S2: Yes.
+S1: Great. Let's start.
+```
+
+A tie appears as `S1 or S2:`, and `S?:` marks words with no matching speaker. To keep word times, speaker activity (including overlap), and all candidate labels, add `--jsonl`. This writes one JSON object per input WAV in command-line order.
+
+```bash
+./paraketto.cuda --diarize --jsonl meeting.wav > meeting.jsonl
 ```
 
 The CLI looks for `Nemotron-3-Diarization.q8_0.gguf` beside the executable, then in `$XDG_CACHE_HOME/paraketto/` (normally `~/.cache/paraketto/`). On first use, it downloads the 102 MiB checkpoint from NVIDIA if needed and verifies its SHA-256 before caching it. To use an existing GGUF elsewhere, add `--diarization-weights FILE`. Both projection modes use the same file. FP16 is the default, and `--diarization-precision q8` selects Q8. [Pinned NVIDIA checkpoint](https://huggingface.co/nvidia/Nemotron-3-Diarization/blob/f667ed73aee57d40cc39428eb768b4fd87a0a29e/Nemotron-3-Diarization.q8_0.gguf)

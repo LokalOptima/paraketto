@@ -2,6 +2,7 @@
 """Check optional meeting output against the normal file CLI across models and lengths."""
 import argparse
 import json
+from itertools import groupby
 from pathlib import Path
 import subprocess
 import wave
@@ -20,9 +21,19 @@ def main():
             if p.returncode: raise RuntimeError(f'{model}: {p.stderr[-1200:]}')
             return p.stdout.splitlines()
         plain = run([])
-        labeled = [json.loads(row) for row in run(['--diarize','--diarization-weights',args.diarizer])]
+        diarization = ['--diarize', '--diarization-weights', args.diarizer]
+        labeled = [json.loads(row) for row in run(['--jsonl', *diarization])]
+        readable = run(diarization)
         if len(plain)!=len(args.wavs) or len(plain)!=len(labeled): raise RuntimeError('missing files')
+        expected = []
         for path,text,record in zip(args.wavs,plain,labeled):
+            if expected:
+                expected.append('')
+            for ids, words in groupby(record['words'], key=lambda w: w['speakers']):
+                label = ' or '.join(f'S{s}' for s in ids) or 'S?'
+                expected.append(label + ': ' + ' '.join(w['word'] for w in words))
+            if not record['words']:
+                expected.append('')
             if record['text']!=text or record['sample_rate']!=16000:
                 raise RuntimeError(f'{model}/{path.name}: ordinary and diarized text differ')
             with wave.open(str(path),'rb') as wav:
@@ -39,4 +50,6 @@ def main():
                 if any(not (0 <= a < b <= end) for a,b in w['source_spans']):
                     raise RuntimeError('source span outside original recording')
             print(f"{model} {path.name}: {len(record['words'])} words, {len(record['turns'])} turns",flush=True)
+        if readable != expected:
+            raise RuntimeError(f'{model}: speaker-labeled text differs from JSONL word attribution')
 if __name__=='__main__': main()

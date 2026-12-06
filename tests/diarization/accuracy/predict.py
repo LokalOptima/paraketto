@@ -29,7 +29,7 @@ def main():
             continue
         for variant, precision in (("native", "q8"), ("fp16", "fp16")):
             command = [args.native_cli.resolve(), "--model", "ultra", "--weights", args.ultra_weights,
-                       "--diarize", "--diarization-weights", args.gguf, "--diarization-precision", precision, wav]
+                       "--diarize", "--jsonl", "--diarization-weights", args.gguf, "--diarization-precision", precision, wav]
             out = subprocess.check_output(command, text=True)
             result = json.loads(out)
             if result["sample_rate"] != 16000:

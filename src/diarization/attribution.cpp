@@ -1,6 +1,6 @@
 #include "diarization.h"
 #include <array>
-#include <ostream>
+#include <sstream>
 
 namespace paraketto {
 std::vector<SpeakerWord> assign_speakers(const TimestampDiagnostics& timing,
@@ -51,6 +51,27 @@ std::vector<SpeakerWord> assign_speakers(const TimestampDiagnostics& timing,
         words.push_back({word.word,start,end,std::move(spans),mask});
     }
     return words;
+}
+
+std::string DiarizedTranscript::speaker_text() const {
+    std::ostringstream out;
+    for (size_t i = 0; i < words.size(); ++i) {
+        const auto& word = words[i];
+        if (i == 0 || word.speaker_mask != words[i - 1].speaker_mask) {
+            if (i) out << '\n';
+            if (word.speaker_mask == 0) out << "S?";
+            bool first = true;
+            for (unsigned s = 0; s < 8; ++s) {
+                if (!(word.speaker_mask & (1u << s))) continue;
+                if (!first) out << " or ";
+                out << 'S' << s + 1;
+                first = false;
+            }
+            out << ':';
+        }
+        out << ' ' << word.word;
+    }
+    return out.str();
 }
 
 std::string DiarizedTranscript::json() const {

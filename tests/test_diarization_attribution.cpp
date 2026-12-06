@@ -25,5 +25,14 @@ int main() try {
         json.find("quoted \\\"turn\\\"\\u000a")==std::string::npos ||
         json.find("\"speakers\":[]")==std::string::npos)
         throw std::runtime_error("structured output differs");
+    DiarizedTranscript transcript;
+    if (!transcript.speaker_text().empty()) throw std::runtime_error("silence has speaker text");
+    transcript.words = {
+        {"Hello!", 0, 0, {}, 0}, {"Who", 0, 0, {}, 1}, {"called?", 0, 0, {}, 1},
+        {"Maybe", 0, 0, {}, 131}, {"us.", 0, 0, {}, 131}, {"Sí.", 0, 0, {}, 2},
+        {"Thanks.", 0, 0, {}, 1}
+    };
+    if (transcript.speaker_text() != "S?: Hello!\nS1: Who called?\nS1 or S2 or S8: Maybe us.\nS2: Sí.\nS1: Thanks.")
+        throw std::runtime_error("speaker labels, turn boundaries or word text differ");
     std::cout << "PASS: discontinuous spans, overlap, silence, point boundaries, unknowns and escaped JSON\n";
 } catch(const std::exception& e) { std::cerr<<e.what()<<'\n';return 1; }

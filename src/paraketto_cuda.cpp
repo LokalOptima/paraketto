@@ -77,7 +77,8 @@ static int run(int argc, char** argv) {
             "                             v3 and ultra are multilingual (V3 architecture)\n"
             "  --weights FILE             Explicit weights; without --model, detect architecture\n"
             "                             Default: beside executable, then ~/.cache/paraketto/\n"
-            "  --diarize                  Write one JSON transcript per WAV with speaker turns and word labels\n"
+            "  --diarize                  Print one line per speaker turn (S1, S2, ...)\n"
+            "  --jsonl                    With --diarize, write one JSON object per WAV with turns and word timings\n"
             "  --diarization-weights FILE Use a local Nemotron GGUF with --diarize\n"
             "  --diarization-precision q8|fp16   Projection precision for --diarize\n"
             "  --server [[host]:port]     Start HTTP server [default: 0.0.0.0:8080]\n"
@@ -90,6 +91,7 @@ static int run(int argc, char** argv) {
     std::string dir = cache_dir();
     DiarizationOptions diarization_options;
     bool diarize = false;
+    bool jsonl = false;
     bool precision_set = false;
     bool custom_weights = false;
     bool explicit_model = false;
@@ -121,6 +123,8 @@ static int run(int argc, char** argv) {
             custom_weights = true;
         } else if (arg == "--diarize") {
             diarize = true;
+        } else if (arg == "--jsonl") {
+            jsonl = true;
         } else if (arg == "--diarization-weights") {
             if (i + 1 >= argc || !argv[i+1][0] || argv[i+1][0] == '-')
                 throw Error("--diarization-weights requires a file path");
@@ -151,6 +155,7 @@ static int run(int argc, char** argv) {
         }
     }
 
+    if (jsonl && !diarize) throw Error("--jsonl requires --diarize");
     if (precision_set && !diarize) throw Error("--diarization-precision requires --diarize");
     if (!diarizer_path.empty() && !diarize) throw Error("--diarization-weights requires --diarize");
     if (server_mode && diarize) {
@@ -344,13 +349,18 @@ static int run(int argc, char** argv) {
             fprintf(stderr, "] %d/%d", i + 1, n);
             if (i + 1 == n) fputc('\n', stderr);
         };
-        std::string text = diarizer
-            ? transcribe_meeting(pipeline,*diarizer,wav.samples.data(),wav.samples.size(),progress).json()
-            : pipeline.transcribe(wav.samples.data(),wav.samples.size(),progress);
+        std::string text;
+        if (diarizer) {
+            auto meeting = transcribe_meeting(pipeline, *diarizer, wav.samples.data(), wav.samples.size(), progress);
+            text = jsonl ? meeting.json() : meeting.speaker_text();
+        } else {
+            text = pipeline.transcribe(wav.samples.data(), wav.samples.size(), progress);
+        }
         auto t1 = clk::now();
         double elapsed = std::chrono::duration<double>(t1 - t0).count();
 
         {
+            if (diarizer && !jsonl && fi > 0) putchar('\n');
             printf("%s\n", text.c_str());
             fprintf(stderr, "%.1fs audio, %.1fms (mel=%.1f enc=%.1f dec=%.1f), %.0fx RTFx\n",
                     audio_dur, elapsed * 1000,

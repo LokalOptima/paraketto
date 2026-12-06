@@ -3398,3 +3398,7 @@ The ordinary file CLI now enables the existing offline decoder batch limit of 52
 ## 2026-12-06 — Default to Ultra and cache the diarizer on first use
 
 The CLI now selects Ultra by default. With `--diarize`, it looks for NVIDIA's Nemotron GGUF beside the executable and in the user cache. On the first cache miss, it downloads the pinned 102 MiB file and verifies its SHA-256 before publishing it. On the 87-minute meeting, the bare flag produced byte-identical JSON to specifying both checkpoints explicitly, including all 11,659 words and 1,385 speaker turns. The historical V2 benchmarks select V2 explicitly. [CLI usage](README.md#speaker-labeled-meeting-transcripts)
+
+## 2026-12-06 — Readable speaker turns in the file CLI
+
+`--diarize` now writes the speaker label once per turn. `--diarize --jsonl` keeps the full word and speaker timing data. The readable output preserved all 11,659 words from the 87-minute meeting in order, and the JSONL matched the previous CLI output byte for byte. Multi-file checks compared the two formats across V2, V3 and Ultra on CUTLASS and cuBLAS. [Output formats](README.md#speaker-labeled-meeting-transcripts)

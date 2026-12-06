@@ -28,6 +28,7 @@ struct DiarizedTranscript {
     std::string text;
     std::vector<SpeakerTurn> turns;
     std::vector<SpeakerWord> words;
+    std::string speaker_text() const;
     std::string json() const;
 };
 
