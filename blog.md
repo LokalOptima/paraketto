@@ -3338,3 +3338,7 @@ Two and three chunks per batch gave joined medians of 3.284 and 3.345 s on the 8
 ## 2026-12-06 — Preparing Paraketto’s next chunk during encoding
 
 The CPU now prepares the next chunk’s silence map and windowed frames after the current chunk finishes its upload. Both stages reuse one host frame buffer and the worker finishes before its result is consumed. In two fresh processes, two-chunk standalone ASR fell from 2.778 s to 2.597 and 2.601 s on the full meeting. Alongside the SDK diarizer, earlier ASR completion made the joined result 64–70 ms slower. Standalone ASR enables lookahead for multi-chunk recordings. The matching SDK joint control keeps serial framing. All 32 transcript, timestamp, decoder and speaker comparisons passed. [Trials](tests/diarization/results/mel-lookahead.csv)
+
+## 2026-12-06 — GPU-resident Sortformer speaker cache
+
+Implemented offline cache updates with stable per-speaker and global top-k selection and model-provided silence embeddings. All 24 GPU states matched the pinned SDK’s CPU algorithm element for element, including score ties, disabled rows, first compression, steady windows, tails and reset. The host can count active rows and schedule the next window without inspecting any speaker probabilities. [Differential test](tests/diarization/state/README.md)
