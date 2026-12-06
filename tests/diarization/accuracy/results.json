@@ -1,0 +1,865 @@
+{
+  "source_manifest": "manifest.json",
+  "recordings": {
+    "ami_en2002d_2132": {
+      "duration_s": 60.0,
+      "reference_speakers": 4,
+      "sdk": {
+        "predicted_speakers": 3,
+        "strict": {
+          "scored_s": 60.0,
+          "reference_s": 46.55,
+          "overlap_s": 2.4,
+          "miss_s": 5.46,
+          "false_alarm_s": 4.331,
+          "confusion_s": 1.246,
+          "der_pct": 23.71
+        },
+        "collar_250ms_each_side": {
+          "scored_s": 43.77,
+          "reference_s": 33.02,
+          "overlap_s": 0.0,
+          "miss_s": 3.022,
+          "false_alarm_s": 0.009,
+          "confusion_s": 0.0,
+          "der_pct": 9.179
+        }
+      },
+      "native": {
+        "predicted_speakers": 3,
+        "strict": {
+          "scored_s": 60.0,
+          "reference_s": 46.55,
+          "overlap_s": 2.4,
+          "miss_s": 5.46,
+          "false_alarm_s": 4.331,
+          "confusion_s": 1.246,
+          "der_pct": 23.71
+        },
+        "collar_250ms_each_side": {
+          "scored_s": 43.77,
+          "reference_s": 33.02,
+          "overlap_s": 0.0,
+          "miss_s": 3.022,
+          "false_alarm_s": 0.009,
+          "confusion_s": 0.0,
+          "der_pct": 9.179
+        }
+      },
+      "fp16": {
+        "predicted_speakers": 3,
+        "strict": {
+          "scored_s": 60.0,
+          "reference_s": 46.55,
+          "overlap_s": 2.4,
+          "miss_s": 5.47,
+          "false_alarm_s": 4.331,
+          "confusion_s": 1.246,
+          "der_pct": 23.731
+        },
+        "collar_250ms_each_side": {
+          "scored_s": 43.77,
+          "reference_s": 33.02,
+          "overlap_s": 0.0,
+          "miss_s": 3.032,
+          "false_alarm_s": 0.009,
+          "confusion_s": 0.0,
+          "der_pct": 9.21
+        }
+      }
+    },
+    "MTG_32000": {
+      "duration_s": 363.38263,
+      "reference_speakers": 4,
+      "sdk": {
+        "predicted_speakers": 4,
+        "strict": {
+          "scored_s": 363.38263,
+          "reference_s": 448.638,
+          "overlap_s": 90.89,
+          "miss_s": 19.325,
+          "false_alarm_s": 33.909,
+          "confusion_s": 4.04,
+          "der_pct": 12.766
+        },
+        "collar_250ms_each_side": {
+          "scored_s": 196.83263,
+          "reference_s": 211.25,
+          "overlap_s": 20.7,
+          "miss_s": 1.362,
+          "false_alarm_s": 0.049,
+          "confusion_s": 0.0,
+          "der_pct": 0.668
+        },
+        "reference_timed_words": {
+          "total": 1458,
+          "correct": 905,
+          "wrong_speaker": 65,
+          "uncovered": 0,
+          "tied": 488,
+          "tied_contains_true": 461,
+          "correct_pct": 62.071,
+          "correct_among_single_pct": 93.299,
+          "contains_true_pct": 93.69
+        },
+        "matched_asr_words": {
+          "total": 860,
+          "correct": 715,
+          "wrong_speaker": 2,
+          "uncovered": 1,
+          "tied": 142,
+          "tied_contains_true": 142,
+          "correct_pct": 83.14,
+          "correct_among_single_pct": 99.721,
+          "contains_true_pct": 99.651
+        }
+      },
+      "native": {
+        "predicted_speakers": 4,
+        "strict": {
+          "scored_s": 363.38263,
+          "reference_s": 448.638,
+          "overlap_s": 90.89,
+          "miss_s": 19.325,
+          "false_alarm_s": 33.909,
+          "confusion_s": 4.04,
+          "der_pct": 12.766
+        },
+        "collar_250ms_each_side": {
+          "scored_s": 196.83263,
+          "reference_s": 211.25,
+          "overlap_s": 20.7,
+          "miss_s": 1.362,
+          "false_alarm_s": 0.049,
+          "confusion_s": 0.0,
+          "der_pct": 0.668
+        },
+        "reference_timed_words": {
+          "total": 1458,
+          "correct": 905,
+          "wrong_speaker": 65,
+          "uncovered": 0,
+          "tied": 488,
+          "tied_contains_true": 461,
+          "correct_pct": 62.071,
+          "correct_among_single_pct": 93.299,
+          "contains_true_pct": 93.69
+        },
+        "matched_asr_words": {
+          "total": 860,
+          "correct": 715,
+          "wrong_speaker": 2,
+          "uncovered": 1,
+          "tied": 142,
+          "tied_contains_true": 142,
+          "correct_pct": 83.14,
+          "correct_among_single_pct": 99.721,
+          "contains_true_pct": 99.651
+        }
+      },
+      "fp16": {
+        "predicted_speakers": 4,
+        "strict": {
+          "scored_s": 363.38263,
+          "reference_s": 448.638,
+          "overlap_s": 90.89,
+          "miss_s": 20.518,
+          "false_alarm_s": 33.626,
+          "confusion_s": 4.206,
+          "der_pct": 13.006
+        },
+        "collar_250ms_each_side": {
+          "scored_s": 196.83263,
+          "reference_s": 211.25,
+          "overlap_s": 20.7,
+          "miss_s": 1.542,
+          "false_alarm_s": 0.049,
+          "confusion_s": 0.0,
+          "der_pct": 0.753
+        },
+        "reference_timed_words": {
+          "total": 1458,
+          "correct": 909,
+          "wrong_speaker": 68,
+          "uncovered": 0,
+          "tied": 481,
+          "tied_contains_true": 454,
+          "correct_pct": 62.346,
+          "correct_among_single_pct": 93.04,
+          "contains_true_pct": 93.484
+        },
+        "matched_asr_words": {
+          "total": 860,
+          "correct": 715,
+          "wrong_speaker": 2,
+          "uncovered": 1,
+          "tied": 142,
+          "tied_contains_true": 142,
+          "correct_pct": 83.14,
+          "correct_among_single_pct": 99.721,
+          "contains_true_pct": 99.651
+        }
+      }
+    },
+    "MTG_32003": {
+      "duration_s": 376.89263,
+      "reference_speakers": 4,
+      "sdk": {
+        "predicted_speakers": 4,
+        "strict": {
+          "scored_s": 376.89263,
+          "reference_s": 439.544,
+          "overlap_s": 83.797,
+          "miss_s": 19.489,
+          "false_alarm_s": 35.823,
+          "confusion_s": 2.618,
+          "der_pct": 13.18
+        },
+        "collar_250ms_each_side": {
+          "scored_s": 204.34062,
+          "reference_s": 207.806,
+          "overlap_s": 17.608,
+          "miss_s": 0.452,
+          "false_alarm_s": 0.03,
+          "confusion_s": 0.0,
+          "der_pct": 0.232
+        },
+        "reference_timed_words": {
+          "total": 1375,
+          "correct": 901,
+          "wrong_speaker": 58,
+          "uncovered": 4,
+          "tied": 412,
+          "tied_contains_true": 401,
+          "correct_pct": 65.527,
+          "correct_among_single_pct": 93.952,
+          "contains_true_pct": 94.691
+        },
+        "matched_asr_words": {
+          "total": 889,
+          "correct": 739,
+          "wrong_speaker": 1,
+          "uncovered": 5,
+          "tied": 144,
+          "tied_contains_true": 144,
+          "correct_pct": 83.127,
+          "correct_among_single_pct": 99.865,
+          "contains_true_pct": 99.325
+        }
+      },
+      "native": {
+        "predicted_speakers": 4,
+        "strict": {
+          "scored_s": 376.89263,
+          "reference_s": 439.544,
+          "overlap_s": 83.797,
+          "miss_s": 19.368,
+          "false_alarm_s": 35.782,
+          "confusion_s": 2.628,
+          "der_pct": 13.145
+        },
+        "collar_250ms_each_side": {
+          "scored_s": 204.34062,
+          "reference_s": 207.806,
+          "overlap_s": 17.608,
+          "miss_s": 0.452,
+          "false_alarm_s": 0.03,
+          "confusion_s": 0.0,
+          "der_pct": 0.232
+        },
+        "reference_timed_words": {
+          "total": 1375,
+          "correct": 901,
+          "wrong_speaker": 57,
+          "uncovered": 4,
+          "tied": 413,
+          "tied_contains_true": 402,
+          "correct_pct": 65.527,
+          "correct_among_single_pct": 94.05,
+          "contains_true_pct": 94.764
+        },
+        "matched_asr_words": {
+          "total": 889,
+          "correct": 739,
+          "wrong_speaker": 1,
+          "uncovered": 5,
+          "tied": 144,
+          "tied_contains_true": 144,
+          "correct_pct": 83.127,
+          "correct_among_single_pct": 99.865,
+          "contains_true_pct": 99.325
+        }
+      },
+      "fp16": {
+        "predicted_speakers": 4,
+        "strict": {
+          "scored_s": 376.89263,
+          "reference_s": 439.544,
+          "overlap_s": 83.797,
+          "miss_s": 18.59,
+          "false_alarm_s": 36.362,
+          "confusion_s": 3.048,
+          "der_pct": 13.195
+        },
+        "collar_250ms_each_side": {
+          "scored_s": 204.34062,
+          "reference_s": 207.806,
+          "overlap_s": 17.608,
+          "miss_s": 0.452,
+          "false_alarm_s": 0.03,
+          "confusion_s": 0.0,
+          "der_pct": 0.232
+        },
+        "reference_timed_words": {
+          "total": 1375,
+          "correct": 901,
+          "wrong_speaker": 60,
+          "uncovered": 1,
+          "tied": 413,
+          "tied_contains_true": 402,
+          "correct_pct": 65.527,
+          "correct_among_single_pct": 93.757,
+          "contains_true_pct": 94.764
+        },
+        "matched_asr_words": {
+          "total": 889,
+          "correct": 740,
+          "wrong_speaker": 2,
+          "uncovered": 4,
+          "tied": 143,
+          "tied_contains_true": 143,
+          "correct_pct": 83.24,
+          "correct_among_single_pct": 99.73,
+          "contains_true_pct": 99.325
+        }
+      }
+    },
+    "MTG_32004": {
+      "duration_s": 384.40263,
+      "reference_speakers": 4,
+      "sdk": {
+        "predicted_speakers": 5,
+        "strict": {
+          "scored_s": 384.40263,
+          "reference_s": 452.169,
+          "overlap_s": 84.649,
+          "miss_s": 22.562,
+          "false_alarm_s": 35.217,
+          "confusion_s": 7.113,
+          "der_pct": 14.351
+        },
+        "collar_250ms_each_side": {
+          "scored_s": 229.02163,
+          "reference_s": 239.878,
+          "overlap_s": 21.559,
+          "miss_s": 2.249,
+          "false_alarm_s": 1.578,
+          "confusion_s": 2.128,
+          "der_pct": 2.483
+        },
+        "reference_timed_words": {
+          "total": 1483,
+          "correct": 959,
+          "wrong_speaker": 64,
+          "uncovered": 0,
+          "tied": 460,
+          "tied_contains_true": 433,
+          "correct_pct": 64.666,
+          "correct_among_single_pct": 93.744,
+          "contains_true_pct": 93.864
+        },
+        "matched_asr_words": {
+          "total": 975,
+          "correct": 787,
+          "wrong_speaker": 13,
+          "uncovered": 0,
+          "tied": 175,
+          "tied_contains_true": 174,
+          "correct_pct": 80.718,
+          "correct_among_single_pct": 98.375,
+          "contains_true_pct": 98.564
+        }
+      },
+      "native": {
+        "predicted_speakers": 5,
+        "strict": {
+          "scored_s": 384.40263,
+          "reference_s": 452.169,
+          "overlap_s": 84.649,
+          "miss_s": 22.082,
+          "false_alarm_s": 35.337,
+          "confusion_s": 7.414,
+          "der_pct": 14.338
+        },
+        "collar_250ms_each_side": {
+          "scored_s": 229.02163,
+          "reference_s": 239.878,
+          "overlap_s": 21.559,
+          "miss_s": 2.419,
+          "false_alarm_s": 1.548,
+          "confusion_s": 1.87,
+          "der_pct": 2.433
+        },
+        "reference_timed_words": {
+          "total": 1483,
+          "correct": 958,
+          "wrong_speaker": 63,
+          "uncovered": 0,
+          "tied": 462,
+          "tied_contains_true": 434,
+          "correct_pct": 64.599,
+          "correct_among_single_pct": 93.83,
+          "contains_true_pct": 93.864
+        },
+        "matched_asr_words": {
+          "total": 975,
+          "correct": 787,
+          "wrong_speaker": 15,
+          "uncovered": 0,
+          "tied": 173,
+          "tied_contains_true": 172,
+          "correct_pct": 80.718,
+          "correct_among_single_pct": 98.13,
+          "contains_true_pct": 98.359
+        }
+      },
+      "fp16": {
+        "predicted_speakers": 5,
+        "strict": {
+          "scored_s": 384.40263,
+          "reference_s": 452.169,
+          "overlap_s": 84.649,
+          "miss_s": 21.037,
+          "false_alarm_s": 35.694,
+          "confusion_s": 3.264,
+          "der_pct": 13.268
+        },
+        "collar_250ms_each_side": {
+          "scored_s": 229.02163,
+          "reference_s": 239.878,
+          "overlap_s": 21.559,
+          "miss_s": 1.986,
+          "false_alarm_s": 1.568,
+          "confusion_s": 0.16,
+          "der_pct": 1.548
+        },
+        "reference_timed_words": {
+          "total": 1483,
+          "correct": 965,
+          "wrong_speaker": 49,
+          "uncovered": 0,
+          "tied": 469,
+          "tied_contains_true": 451,
+          "correct_pct": 65.071,
+          "correct_among_single_pct": 95.168,
+          "contains_true_pct": 95.482
+        },
+        "matched_asr_words": {
+          "total": 975,
+          "correct": 793,
+          "wrong_speaker": 6,
+          "uncovered": 0,
+          "tied": 176,
+          "tied_contains_true": 176,
+          "correct_pct": 81.333,
+          "correct_among_single_pct": 99.249,
+          "contains_true_pct": 99.385
+        }
+      }
+    },
+    "MTG_32101": {
+      "duration_s": 476.86762,
+      "reference_speakers": 7,
+      "sdk": {
+        "predicted_speakers": 7,
+        "strict": {
+          "scored_s": 476.86762,
+          "reference_s": 799.086,
+          "overlap_s": 243.759,
+          "miss_s": 203.936,
+          "false_alarm_s": 20.846,
+          "confusion_s": 26.627,
+          "der_pct": 31.462
+        },
+        "collar_250ms_each_side": {
+          "scored_s": 188.64763,
+          "reference_s": 240.2,
+          "overlap_s": 51.55,
+          "miss_s": 31.479,
+          "false_alarm_s": 0.665,
+          "confusion_s": 2.231,
+          "der_pct": 14.311
+        },
+        "reference_timed_words": {
+          "total": 2092,
+          "correct": 1194,
+          "wrong_speaker": 149,
+          "uncovered": 2,
+          "tied": 747,
+          "tied_contains_true": 669,
+          "correct_pct": 57.075,
+          "correct_among_single_pct": 88.905,
+          "contains_true_pct": 89.054
+        },
+        "matched_asr_words": {
+          "total": 1153,
+          "correct": 905,
+          "wrong_speaker": 8,
+          "uncovered": 1,
+          "tied": 239,
+          "tied_contains_true": 238,
+          "correct_pct": 78.491,
+          "correct_among_single_pct": 99.124,
+          "contains_true_pct": 99.133
+        }
+      },
+      "native": {
+        "predicted_speakers": 7,
+        "strict": {
+          "scored_s": 476.86762,
+          "reference_s": 799.086,
+          "overlap_s": 243.759,
+          "miss_s": 203.537,
+          "false_alarm_s": 20.555,
+          "confusion_s": 26.966,
+          "der_pct": 31.418
+        },
+        "collar_250ms_each_side": {
+          "scored_s": 188.64763,
+          "reference_s": 240.2,
+          "overlap_s": 51.55,
+          "miss_s": 31.148,
+          "false_alarm_s": 0.516,
+          "confusion_s": 2.441,
+          "der_pct": 14.199
+        },
+        "reference_timed_words": {
+          "total": 2092,
+          "correct": 1191,
+          "wrong_speaker": 149,
+          "uncovered": 2,
+          "tied": 750,
+          "tied_contains_true": 675,
+          "correct_pct": 56.931,
+          "correct_among_single_pct": 88.881,
+          "contains_true_pct": 89.197
+        },
+        "matched_asr_words": {
+          "total": 1153,
+          "correct": 906,
+          "wrong_speaker": 8,
+          "uncovered": 1,
+          "tied": 238,
+          "tied_contains_true": 237,
+          "correct_pct": 78.578,
+          "correct_among_single_pct": 99.125,
+          "contains_true_pct": 99.133
+        }
+      },
+      "fp16": {
+        "predicted_speakers": 7,
+        "strict": {
+          "scored_s": 476.86762,
+          "reference_s": 799.086,
+          "overlap_s": 243.759,
+          "miss_s": 205.941,
+          "false_alarm_s": 20.959,
+          "confusion_s": 28.198,
+          "der_pct": 31.924
+        },
+        "collar_250ms_each_side": {
+          "scored_s": 188.64763,
+          "reference_s": 240.2,
+          "overlap_s": 51.55,
+          "miss_s": 31.954,
+          "false_alarm_s": 0.077,
+          "confusion_s": 2.499,
+          "der_pct": 14.376
+        },
+        "reference_timed_words": {
+          "total": 2092,
+          "correct": 1172,
+          "wrong_speaker": 151,
+          "uncovered": 11,
+          "tied": 758,
+          "tied_contains_true": 682,
+          "correct_pct": 56.023,
+          "correct_among_single_pct": 88.587,
+          "contains_true_pct": 88.623
+        },
+        "matched_asr_words": {
+          "total": 1153,
+          "correct": 906,
+          "wrong_speaker": 11,
+          "uncovered": 9,
+          "tied": 227,
+          "tied_contains_true": 222,
+          "correct_pct": 78.578,
+          "correct_among_single_pct": 98.8,
+          "contains_true_pct": 97.832
+        }
+      }
+    },
+    "MTG_32346": {
+      "duration_s": 358.68763,
+      "reference_speakers": 4,
+      "sdk": {
+        "predicted_speakers": 5,
+        "strict": {
+          "scored_s": 358.68763,
+          "reference_s": 621.138,
+          "overlap_s": 203.189,
+          "miss_s": 75.756,
+          "false_alarm_s": 41.09,
+          "confusion_s": 13.441,
+          "der_pct": 20.976
+        },
+        "collar_250ms_each_side": {
+          "scored_s": 124.05863,
+          "reference_s": 175.533,
+          "overlap_s": 46.461,
+          "miss_s": 12.361,
+          "false_alarm_s": 0.117,
+          "confusion_s": 1.025,
+          "der_pct": 7.693
+        },
+        "reference_timed_words": {
+          "total": 1541,
+          "correct": 591,
+          "wrong_speaker": 173,
+          "uncovered": 0,
+          "tied": 777,
+          "tied_contains_true": 710,
+          "correct_pct": 38.352,
+          "correct_among_single_pct": 77.356,
+          "contains_true_pct": 84.426
+        },
+        "matched_asr_words": {
+          "total": 802,
+          "correct": 485,
+          "wrong_speaker": 4,
+          "uncovered": 0,
+          "tied": 313,
+          "tied_contains_true": 313,
+          "correct_pct": 60.474,
+          "correct_among_single_pct": 99.182,
+          "contains_true_pct": 99.501
+        }
+      },
+      "native": {
+        "predicted_speakers": 5,
+        "strict": {
+          "scored_s": 358.68763,
+          "reference_s": 621.138,
+          "overlap_s": 203.189,
+          "miss_s": 75.766,
+          "false_alarm_s": 41.1,
+          "confusion_s": 13.441,
+          "der_pct": 20.979
+        },
+        "collar_250ms_each_side": {
+          "scored_s": 124.05863,
+          "reference_s": 175.533,
+          "overlap_s": 46.461,
+          "miss_s": 12.361,
+          "false_alarm_s": 0.117,
+          "confusion_s": 1.025,
+          "der_pct": 7.693
+        },
+        "reference_timed_words": {
+          "total": 1541,
+          "correct": 591,
+          "wrong_speaker": 173,
+          "uncovered": 0,
+          "tied": 777,
+          "tied_contains_true": 710,
+          "correct_pct": 38.352,
+          "correct_among_single_pct": 77.356,
+          "contains_true_pct": 84.426
+        },
+        "matched_asr_words": {
+          "total": 802,
+          "correct": 485,
+          "wrong_speaker": 4,
+          "uncovered": 0,
+          "tied": 313,
+          "tied_contains_true": 313,
+          "correct_pct": 60.474,
+          "correct_among_single_pct": 99.182,
+          "contains_true_pct": 99.501
+        }
+      },
+      "fp16": {
+        "predicted_speakers": 5,
+        "strict": {
+          "scored_s": 358.68763,
+          "reference_s": 621.138,
+          "overlap_s": 203.189,
+          "miss_s": 76.108,
+          "false_alarm_s": 40.61,
+          "confusion_s": 12.852,
+          "der_pct": 20.86
+        },
+        "collar_250ms_each_side": {
+          "scored_s": 124.05863,
+          "reference_s": 175.533,
+          "overlap_s": 46.461,
+          "miss_s": 13.249,
+          "false_alarm_s": 0.099,
+          "confusion_s": 0.536,
+          "der_pct": 7.91
+        },
+        "reference_timed_words": {
+          "total": 1541,
+          "correct": 590,
+          "wrong_speaker": 169,
+          "uncovered": 0,
+          "tied": 782,
+          "tied_contains_true": 713,
+          "correct_pct": 38.287,
+          "correct_among_single_pct": 77.734,
+          "contains_true_pct": 84.555
+        },
+        "matched_asr_words": {
+          "total": 802,
+          "correct": 487,
+          "wrong_speaker": 3,
+          "uncovered": 0,
+          "tied": 312,
+          "tied_contains_true": 312,
+          "correct_pct": 60.723,
+          "correct_among_single_pct": 99.388,
+          "contains_true_pct": 99.626
+        }
+      }
+    }
+  },
+  "notsofar_micro": {
+    "sdk": {
+      "strict": {
+        "scored_s": 1960.23312,
+        "reference_s": 2760.575,
+        "overlap_s": 706.284,
+        "miss_s": 341.068,
+        "false_alarm_s": 166.885,
+        "confusion_s": 53.839,
+        "der_pct": 20.351
+      },
+      "collar_250ms_each_side": {
+        "scored_s": 942.90112,
+        "reference_s": 1074.667,
+        "overlap_s": 157.878,
+        "miss_s": 47.903,
+        "false_alarm_s": 2.439,
+        "confusion_s": 5.384,
+        "der_pct": 5.185
+      },
+      "reference_timed_words": {
+        "total": 7949,
+        "correct": 4550,
+        "wrong_speaker": 509,
+        "uncovered": 6,
+        "tied": 2884,
+        "tied_contains_true": 2674,
+        "correct_pct": 57.24,
+        "correct_among_single_pct": 89.939,
+        "contains_true_pct": 90.879
+      },
+      "matched_asr_words": {
+        "total": 4679,
+        "correct": 3631,
+        "wrong_speaker": 28,
+        "uncovered": 7,
+        "tied": 1013,
+        "tied_contains_true": 1011,
+        "correct_pct": 77.602,
+        "correct_among_single_pct": 99.235,
+        "contains_true_pct": 99.209
+      }
+    },
+    "native": {
+      "strict": {
+        "scored_s": 1960.23312,
+        "reference_s": 2760.575,
+        "overlap_s": 706.284,
+        "miss_s": 340.078,
+        "false_alarm_s": 166.683,
+        "confusion_s": 54.489,
+        "der_pct": 20.331
+      },
+      "collar_250ms_each_side": {
+        "scored_s": 942.90112,
+        "reference_s": 1074.667,
+        "overlap_s": 157.878,
+        "miss_s": 47.742,
+        "false_alarm_s": 2.26,
+        "confusion_s": 5.336,
+        "der_pct": 5.149
+      },
+      "reference_timed_words": {
+        "total": 7949,
+        "correct": 4546,
+        "wrong_speaker": 507,
+        "uncovered": 6,
+        "tied": 2890,
+        "tied_contains_true": 2682,
+        "correct_pct": 57.19,
+        "correct_among_single_pct": 89.966,
+        "contains_true_pct": 90.93
+      },
+      "matched_asr_words": {
+        "total": 4679,
+        "correct": 3632,
+        "wrong_speaker": 30,
+        "uncovered": 7,
+        "tied": 1010,
+        "tied_contains_true": 1008,
+        "correct_pct": 77.623,
+        "correct_among_single_pct": 99.181,
+        "contains_true_pct": 99.166
+      }
+    },
+    "fp16": {
+      "strict": {
+        "scored_s": 1960.23312,
+        "reference_s": 2760.575,
+        "overlap_s": 706.284,
+        "miss_s": 342.194,
+        "false_alarm_s": 167.251,
+        "confusion_s": 51.568,
+        "der_pct": 20.322
+      },
+      "collar_250ms_each_side": {
+        "scored_s": 942.90112,
+        "reference_s": 1074.667,
+        "overlap_s": 157.878,
+        "miss_s": 49.183,
+        "false_alarm_s": 1.823,
+        "confusion_s": 3.195,
+        "der_pct": 5.044
+      },
+      "reference_timed_words": {
+        "total": 7949,
+        "correct": 4537,
+        "wrong_speaker": 497,
+        "uncovered": 12,
+        "tied": 2903,
+        "tied_contains_true": 2702,
+        "correct_pct": 57.076,
+        "correct_among_single_pct": 90.127,
+        "contains_true_pct": 91.068
+      },
+      "matched_asr_words": {
+        "total": 4679,
+        "correct": 3641,
+        "wrong_speaker": 24,
+        "uncovered": 14,
+        "tied": 1000,
+        "tied_contains_true": 995,
+        "correct_pct": 77.816,
+        "correct_among_single_pct": 99.345,
+        "contains_true_pct": 99.081
+      }
+    }
+  }
+}

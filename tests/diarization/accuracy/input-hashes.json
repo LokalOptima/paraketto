@@ -1,0 +1,26 @@
+{
+  "ami_en2002d_2132": {
+    "audio.wav": "f00f92e53115a4a6724aec0ddaf9c675df6d5fabd3a489b43fffe56ba52a3ae9",
+    "reference.rttm": "40751c9fc0bb934f741789ce3fafccd2c1f9d7c112585b8b40ac177a9de13b2d"
+  },
+  "MTG_32000": {
+    "audio.wav": "8b43d41c70b761cae7be761cfec5514d148548c37aa1b4f5ee9820f7f5d33b16",
+    "gt_transcription.json": "fc75f3bf418f527051b904b6ee68ea97b003aba215da95160806392b3eda08bc"
+  },
+  "MTG_32003": {
+    "audio.wav": "75bb363e5f207f6fb1dfdb622e2af787310e58522859c939c6020c8363f86e71",
+    "gt_transcription.json": "6d91b4c50569e1dec1a2b26f95ad2fc025055b0f1b160a793413f4f33343ec8a"
+  },
+  "MTG_32004": {
+    "audio.wav": "96c8d27bccb7831f8f45e6877ed287665cfafd9a94f33ae2cbdb0f33224290f1",
+    "gt_transcription.json": "d7ef128d38a6d4bfcfe48561d0b286086523d39ce4b193b2aafcb89c2a3dc6f9"
+  },
+  "MTG_32101": {
+    "audio.wav": "0eafea03fc85f35d2f32ac6460faa7e03110cf42ce28e6b2aed05eebcf726317",
+    "gt_transcription.json": "dec3d6f8862abf6f3d9ec355d77aeb5a0cd7c254ea33bce0cc294f2477f1299f"
+  },
+  "MTG_32346": {
+    "audio.wav": "7c98b336448a10fc1d5fd857cf766ce4972ed2e1f8346448fbd3af8ced7725b0",
+    "gt_transcription.json": "7f40fff71db8f528e5d367863ec4ab08fa9e2e19fe868055b76f99f1d2b0568b"
+  }
+}
