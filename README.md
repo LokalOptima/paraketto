@@ -150,23 +150,27 @@ transcribed explicitly with the CLI or browser UI.
 
 ### Prerequisites
 
-- Linux, NVIDIA GPU (Ampere or newer), CUDA toolkit 12+
-- A C++17 compiler and Make; CMake for embedding as a library
+- Linux, an NVIDIA GPU (Ampere or newer), and CUDA toolkit 12+ with `nvcc` support for your GPU
+- Git, a C++17 compiler and GNU Make
 - `pkg-config`, `libswresample-dev` and `libavutil-dev` (Debian/Ubuntu package names)
 - `curl` (for auto-downloading weights at runtime)
-- `wget` (for Makefile benchmark data downloads)
-- Python 3.10+ with [uv](https://docs.astral.sh/uv/) for benchmarks and weight conversion; not needed for inference
+
+The benchmarks also use `wget`, Python 3.10+ and [uv](https://docs.astral.sh/uv/). Embedding the library uses CMake.
 
 ### Build & run
 
+To build the `diarization` branch and transcribe a meeting with speaker labels, run:
+
 ```bash
-git clone --recurse-submodules https://github.com/LokalOptima/paraketto
+git clone --branch diarization --recurse-submodules https://github.com/LokalOptima/paraketto.git
 cd paraketto
-# or, in an existing clone: git submodule update --init third_party/cutlass
-make paraketto.cuda              # CUTLASS backend (no cuBLAS)
+make paraketto.cuda
+./paraketto.cuda --diarize /path/to/meeting.wav > meeting.txt
 ```
 
-Run `./paraketto.cuda audio.wav` for Ultra or `./paraketto.cuda --model v2 audio.wav` for English V2. The CLI downloads the chosen model on first use.
+Replace `/path/to/meeting.wav` with your recording. The first run downloads about 1.36 GB of Ultra and Nemotron weights into the user cache. Later runs reuse them. The transcript goes to `meeting.txt`, and progress goes to the terminal. Add `--jsonl` for word timings and speaker activity. [Output formats](#speaker-labeled-meeting-transcripts)
+
+For transcription alone, run `./paraketto.cuda audio.wav`. If you already cloned the repo without submodules, run `git submodule update --init third_party/cutlass` before building.
 
 24, 44.1 and 48 kHz WAVs can be passed directly, including mono/stereo int16 and
 float32 PCM. Both the CPU and CUDA paths match
