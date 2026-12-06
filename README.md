@@ -23,7 +23,7 @@ WAV (16/24/44.1/48 kHz mono/stereo) → 16 kHz mono → mel spectrogram → conf
 ### Fast file transcription
 
 ```bash
-./paraketto.cuda --model ultra meeting.wav > meeting.txt
+./paraketto.cuda meeting.wav > meeting.txt
 ```
 
 The CLI chooses the decoder for each file. Recordings up to and including 120 seconds use one chunk. Longer recordings split near quiet points and decode in groups of up to 52 chunks. The command writes the transcript to stdout and timing to stderr.
@@ -82,18 +82,17 @@ Cold = weight files not in OS page cache. Warm = cached.
 
 Two FP16 CUDA backends, same driver and weight loader. Both support all three model presets:
 
-| Binary | GEMM backend | Weights | Notes |
-|--------|-------------|---------|-------|
-| `paraketto.cuda` | CUTLASS FP16 (custom-tuned) | `paraketto-fp16.bin` (1.2 GB) | default, no cuBLAS dep |
-| `paraketto.cublas` | cuBLAS/cublasLt FP16 | `paraketto-fp16.bin` (1.2 GB) | |
+| Binary | GEMM backend |
+|--------|-------------|
+| `paraketto.cuda` (default build) | CUTLASS FP16 (custom-tuned) |
+| `paraketto.cublas` | cuBLAS/cuBLASLt FP16 |
 
 | Model flag | Architecture | Default weights |
 |---|---|---|
 | `--model v2` | V2, English | `paraketto-fp16.bin` |
 | `--model v3` | V3, multilingual | `paraketto-v3-fp16.bin` |
-| `--model ultra` | V3, multilingual; Moondream checkpoint | `paraketto-ultra-fp16.bin` |
+| `--model ultra` (default) | V3, multilingual; Moondream checkpoint | `paraketto-ultra-fp16.bin` |
 
-The standalone CLI defaults to V2.
 The selected filename is looked up beside the executable, then in
 `$XDG_CACHE_HOME/paraketto/` (normally `~/.cache/paraketto/`). `--weights FILE`
 overrides this lookup. An explicit `--model` checks the file's architecture
@@ -113,11 +112,13 @@ The TDT decoder supplies word timestamps on the original recording timeline. For
 
 ### Speaker-labeled meeting transcripts
 
-Run Paraketto and the native Nemotron 3 Diarization model together on the same GPU. Supply the v3-offline Q8_0 GGUF and one or more WAV files. Each input produces one JSON object on stdout. FP16 projections are the offline default. Add `--diarization-precision q8` to use the arithmetic closest to the released SDK. Both paths load the same checkpoint. [Tested checkpoint and checksum](tests/diarization/README.md#reproduce-the-comparison)
+Add `--diarize` to run Nemotron 3 Diarization alongside transcription on the same GPU. Each WAV produces one JSON object on stdout.
 
 ```bash
-./paraketto.cuda --model ultra --diarize /path/to/nemotron.gguf meeting.wav > meeting.jsonl
+./paraketto.cuda --diarize meeting.wav > meeting.jsonl
 ```
+
+The CLI looks for `Nemotron-3-Diarization.q8_0.gguf` beside the executable, then in `$XDG_CACHE_HOME/paraketto/` (normally `~/.cache/paraketto/`). On first use, it downloads the 102 MiB checkpoint from NVIDIA if needed and verifies its SHA-256 before caching it. To use an existing GGUF elsewhere, add `--diarization-weights FILE`. Both projection modes use the same file. FP16 is the default, and `--diarization-precision q8` selects Q8. [Pinned NVIDIA checkpoint](https://huggingface.co/nvidia/Nemotron-3-Diarization/blob/f667ed73aee57d40cc39428eb768b4fd87a0a29e/Nemotron-3-Diarization.q8_0.gguf)
 
 `text` is the transcript. `turns` contains the intervals where each numbered speaker was active. `words` contains each word, its original sample spans and the speaker IDs tied for the most overlap. An empty `speakers` array means no turn covered that word. Speaker numbers start at one and reset for each file. Divide sample coordinates by 16,000 to get seconds, including for files recorded at other rates. Turns can overlap. [Accuracy on labeled meetings](tests/diarization/accuracy/README.md)
 
@@ -153,8 +154,9 @@ git clone --recurse-submodules https://github.com/LokalOptima/paraketto
 cd paraketto
 # or, in an existing clone: git submodule update --init third_party/cutlass
 make paraketto.cuda              # CUTLASS backend (no cuBLAS)
-./paraketto.cuda audio.wav       # auto-downloads weights on first run (~1.2 GB)
 ```
+
+Prepare the default Ultra weights once, then run `./paraketto.cuda audio.wav`. For English V2 with automatic weight download, run `./paraketto.cuda --model v2 audio.wav`. [Ultra setup](#parakeet-ultra)
 
 24, 44.1 and 48 kHz WAVs can be passed directly, including mono/stereo int16 and
 float32 PCM. Both the CPU and CUDA paths match
@@ -262,7 +264,7 @@ uvx hf download moondream/parakeet-ultra \
   --revision 73175eb7aeb0d82f1e2a6b53b3aabc10a90bcd0b \
   --local-dir scratch/parakeet-ultra
 uv run python scripts/export_ultra_weights.py scratch/parakeet-ultra
-./paraketto.cuda --model ultra audio.wav
+./paraketto.cuda audio.wav
 ```
 
 The converter checks the configuration, every tensor shape, and the vocabulary;

@@ -36,16 +36,30 @@ inline const Preset& preset(const std::string& key) {
     throw std::invalid_argument("Unknown model: " + key + " (use v2, v3, or ultra)");
 }
 
-inline std::string weights_path(const Preset& selected,
+inline constexpr char diarizer_filename[] = "Nemotron-3-Diarization.q8_0.gguf";
+inline constexpr char diarizer_url[] =
+    "https://huggingface.co/nvidia/Nemotron-3-Diarization/resolve/"
+    "f667ed73aee57d40cc39428eb768b4fd87a0a29e/Nemotron-3-Diarization.q8_0.gguf";
+inline constexpr char diarizer_sha256[] =
+    "08456d9e22cd9a323c0364d98375f3746d6e68507ebb705cd46438c534c7a3a1";
+
+inline std::string weights_path(const std::string& filename,
                                 const std::string& executable_directory,
                                 const std::string& cache_directory,
                                 const std::string& override_path = {}) {
     if (!override_path.empty()) return override_path;
-    const auto beside = std::filesystem::path(executable_directory) / selected.filename;
+    const auto beside = std::filesystem::path(executable_directory) / filename;
     std::error_code error;
     if (!executable_directory.empty() && std::filesystem::is_regular_file(beside, error))
         return beside.string();
-    return (std::filesystem::path(cache_directory) / selected.filename).string();
+    return (std::filesystem::path(cache_directory) / filename).string();
+}
+
+inline std::string weights_path(const Preset& selected,
+                                const std::string& executable_directory,
+                                const std::string& cache_directory,
+                                const std::string& override_path = {}) {
+    return weights_path(selected.filename, executable_directory, cache_directory, override_path);
 }
 
 inline int read_architecture(const std::string& path) {

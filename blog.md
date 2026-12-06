@@ -3394,3 +3394,7 @@ Documented the 120-second single-chunk cutoff, the plain CLI and meeting default
 ## 2026-12-06 — Select the file decoder automatically
 
 The ordinary file CLI now enables the existing offline decoder batch limit of 52. A real 120-second clip used the original single-chunk path, and one additional sample selected the two-row decoder in the GPU trace. Transcripts matched the previous executable byte-for-byte on V2, V3 and Ultra on both CUTLASS and cuBLAS, including a large recording followed by a short clip in the same process. On the 87-minute stereo WAV, plain Ultra took 2.023 s inference and 2.625 s from process start to exit. [Paired CLI trials](tests/diarization/results/automatic-file-cli.csv)
+
+## 2026-12-06 — Default to Ultra and cache the diarizer on first use
+
+The CLI now selects Ultra by default. With `--diarize`, it looks for NVIDIA's Nemotron GGUF beside the executable and in the user cache. On the first cache miss, it downloads the pinned 102 MiB file and verifies its SHA-256 before publishing it. On the 87-minute meeting, the bare flag produced byte-identical JSON to specifying both checkpoints explicitly, including all 11,659 words and 1,385 speaker turns. The historical V2 benchmarks select V2 explicitly. [CLI usage](README.md#speaker-labeled-meeting-transcripts)

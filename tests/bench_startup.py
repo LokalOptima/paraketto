@@ -37,16 +37,18 @@ def find_wav() -> Path:
     sys.exit("No WAV files found in data/. Run 'make download-data' first.")
 
 
-def evict_weight_caches() -> None:
-    """Evict the default V2 weight file using POSIX_FADV_DONTNEED (no sudo)."""
-    if WEIGHTS.exists():
-        with WEIGHTS.open("rb") as weights:
+def evict_weight_caches(binary: Path) -> None:
+    """Evict the benchmark's selected V2 weights using POSIX_FADV_DONTNEED."""
+    beside = binary.resolve().with_name(WEIGHTS.name)
+    path = beside if beside.is_file() else WEIGHTS
+    if path.is_file():
+        with path.open("rb") as weights:
             os.posix_fadvise(weights.fileno(), 0, 0, os.POSIX_FADV_DONTNEED)
 
 
 def measure_one(binary: Path, wav: Path) -> dict | None:
     result = subprocess.run(
-        [str(binary), str(wav)],
+        [str(binary), "--model", "v2", str(wav)],
         capture_output=True,
         text=True,
     )
@@ -77,7 +79,7 @@ def run_phase(name: str, binaries: list[str], wav: Path, runs: int,
         totals, cudas, loads = [], [], []
         for i in range(runs):
             if cold:
-                evict_weight_caches()
+                evict_weight_caches(binary)
             m = measure_one(binary, wav)
             if m is None:
                 print(f"  {bname} {name} {i+1}: no startup line", file=sys.stderr)

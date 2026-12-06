@@ -19,6 +19,10 @@
 
 #include <cuda_runtime.h>
 #include <cuda_fp16.h>
+extern "C" {
+#include <libavutil/file.h>
+#include <libavutil/hash.h>
+}
 #include "paraketto.h"
 #include "diarization.h"
 #include "server.h"
@@ -34,6 +38,25 @@ using namespace paraketto;
 #define BACKEND_NAME "unknown backend"
 #endif
 
+static void verify_diarizer_download(const std::string& path) {
+    AVHashContext* hash = nullptr;
+    if (av_hash_alloc(&hash, "sha256") < 0) throw Error("Cannot initialize SHA-256");
+    uint8_t* data = nullptr;
+    size_t size = 0;
+    if (av_file_map(path.c_str(), &data, &size, 0, nullptr) < 0) {
+        av_hash_freep(&hash);
+        throw Error("Cannot read downloaded diarization weights: " + path);
+    }
+    av_hash_init(hash);
+    av_hash_update(hash, data, size);
+    uint8_t digest[65];
+    av_hash_final_hex(hash, digest, sizeof(digest));
+    av_file_unmap(data, size);
+    av_hash_freep(&hash);
+    if (std::string(reinterpret_cast<const char*>(digest)) != models::diarizer_sha256)
+        throw Error("SHA-256 mismatch for downloaded Nemotron diarization weights");
+}
+
 // ---------------------------------------------------------------------------
 // main
 // ---------------------------------------------------------------------------
@@ -47,14 +70,15 @@ static int run(int argc, char** argv) {
             "Accepts 16/24/44.1/48 kHz mono or stereo WAV files (int16 or float32).\n"
             "24/44.1/48 kHz conversion selects CPU or CUDA by duration; both match FFmpeg.\n"
             "Files over 120s split near silence and use batched decoding automatically.\n"
-            "V2/V3 weights download on first run; Ultra weights need one-time conversion.\n"
+            "Ultra weights need one-time conversion. V2, V3 and diarization weights download on first use.\n"
             "\n"
             "Options:\n"
-            "  --model v2|v3|ultra        Model preset [default: v2 English]\n"
+            "  --model v2|v3|ultra        Model preset [default: ultra]\n"
             "                             v3 and ultra are multilingual (V3 architecture)\n"
             "  --weights FILE             Explicit weights; without --model, detect architecture\n"
             "                             Default: beside executable, then ~/.cache/paraketto/\n"
-            "  --diarize GGUF             Write one JSON transcript per WAV with speaker turns and word labels\n"
+            "  --diarize                  Write one JSON transcript per WAV with speaker turns and word labels\n"
+            "  --diarization-weights FILE Use a local Nemotron GGUF with --diarize\n"
             "  --diarization-precision q8|fp16   Projection precision for --diarize\n"
             "  --server [[host]:port]     Start HTTP server [default: 0.0.0.0:8080]\n"
             "  -h, --help                 Show this help\n",
@@ -65,10 +89,11 @@ static int run(int argc, char** argv) {
 
     std::string dir = cache_dir();
     DiarizationOptions diarization_options;
+    bool diarize = false;
     bool precision_set = false;
     bool custom_weights = false;
     bool explicit_model = false;
-    const models::Preset* selected_model = &models::preset("v2");
+    const models::Preset* selected_model = &models::preset("ultra");
     std::string weights_path, diarizer_path;
     std::vector<std::string> wav_files;
     bool server_mode = false;
@@ -95,10 +120,10 @@ static int run(int argc, char** argv) {
             weights_path = argv[++i];
             custom_weights = true;
         } else if (arg == "--diarize") {
-            if (i + 1 >= argc || !argv[i+1][0] || argv[i+1][0] == '-') {
-                fprintf(stderr, "--diarize requires the Nemotron 3 Diarization GGUF path.\n");
-                return 1;
-            }
+            diarize = true;
+        } else if (arg == "--diarization-weights") {
+            if (i + 1 >= argc || !argv[i+1][0] || argv[i+1][0] == '-')
+                throw Error("--diarization-weights requires a file path");
             diarizer_path = argv[++i];
         } else if (arg == "--diarization-precision") {
             std::string precision = i + 1 < argc ? argv[++i] : "";
@@ -126,8 +151,9 @@ static int run(int argc, char** argv) {
         }
     }
 
-    if (precision_set && diarizer_path.empty()) throw Error("--diarization-precision requires --diarize");
-    if (server_mode && !diarizer_path.empty()) {
+    if (precision_set && !diarize) throw Error("--diarization-precision requires --diarize");
+    if (!diarizer_path.empty() && !diarize) throw Error("--diarization-weights requires --diarize");
+    if (server_mode && diarize) {
         fprintf(stderr, "--diarize accepts WAV files in command-line mode.\n");
         return 1;
     }
@@ -139,18 +165,17 @@ static int run(int argc, char** argv) {
     // Custom weights alone declare no checkpoint identity. V3 and Ultra have
     // the same header; only an explicit preset can distinguish their labels.
     if (custom_weights && !explicit_model) selected_model = nullptr;
-    if (selected_model) {
-        std::error_code error;
-        auto executable = std::filesystem::read_symlink("/proc/self/exe", error);
-        if (error) executable = std::filesystem::absolute(argv[0]);
+    std::error_code error;
+    auto executable = std::filesystem::read_symlink("/proc/self/exe", error);
+    if (error) executable = std::filesystem::absolute(argv[0]);
+    auto executable_dir = executable.parent_path().string();
+    if (selected_model)
         weights_path = models::weights_path(*selected_model,
-            executable.parent_path().string(), dir, weights_path);
-    }
+            executable_dir, dir, weights_path);
 
     using clk = std::chrono::high_resolution_clock;
     auto t_main_start = clk::now();
 
-    // Only built-in V2/V3 paths can trigger the CLI's existing auto-download.
     // Explicit weights are never downloaded or replaced.
     if (!custom_weights) {
         if (selected_model->download_url[0]) {
@@ -175,6 +200,15 @@ static int run(int argc, char** argv) {
     } catch (const std::exception& e) {
         fprintf(stderr, "%s\n", e.what());
         return 1;
+    }
+
+    if (diarize) {
+        if (diarizer_path.empty()) {
+            diarizer_path = models::weights_path(models::diarizer_filename, executable_dir, dir);
+            ensure_file(diarizer_path, models::diarizer_url, verify_diarizer_download);
+        }
+        if (!std::filesystem::is_regular_file(diarizer_path))
+            throw Error("Cannot open diarization weights: " + diarizer_path);
     }
 
     Weights prefetched;
@@ -212,7 +246,7 @@ static int run(int argc, char** argv) {
     // Pipeline::transcribe bypasses the batch workspace for single-chunk files.
     if (!server_mode) pipeline.batch.width = MeetingOptions{}.decoder_batch_width;
     std::unique_ptr<Diarizer> diarizer;
-    if (!diarizer_path.empty()) diarizer = std::make_unique<Diarizer>(diarizer_path,diarization_options);
+    if (diarize) diarizer = std::make_unique<Diarizer>(diarizer_path, diarization_options);
     auto t_init_done = clk::now();
 
 

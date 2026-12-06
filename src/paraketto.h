@@ -19,6 +19,7 @@
 #include "vocab.h"       // VOCAB_V2, VOCAB_V3, detokenize
 
 #include <chrono>
+#include <cerrno>
 #include <functional>
 #include <future>
 #include <string>
@@ -53,23 +54,34 @@ static inline void mkdirs(const std::string& path) {
         mkdir(cur.c_str(), 0755);
 }
 
-static inline void ensure_file(const std::string& path, const char* url) {
+static inline void ensure_file(const std::string& path, const char* url,
+                               void (*verify)(const std::string&) = nullptr) {
     if (access(path.c_str(), F_OK) == 0) return;
     std::string dir = path.substr(0, path.rfind('/'));
-    if (!dir.empty()) mkdirs(dir);
+    if (dir != path && !dir.empty()) mkdirs(dir);
+    std::string temporary = path + ".part.XXXXXX";
+    int fd = mkstemp(temporary.data());
+    if (fd < 0) throw Error("Cannot create download beside " + path);
+    close(fd);
+    struct RemoveTemporary {
+        const std::string& path;
+        ~RemoveTemporary() { unlink(path.c_str()); }
+    } cleanup{temporary};
     fprintf(stderr, "Downloading %s\n", path.c_str());
     pid_t pid = fork();
+    if (pid < 0) throw Error("Cannot start curl to download " + path);
     if (pid == 0) {
-        execlp("curl", "curl", "-#", "-fL", "-o", path.c_str(), url, nullptr);
+        execlp("curl", "curl", "-#", "-fL", "-o", temporary.c_str(), url, nullptr);
         _exit(127);
     }
     int status;
-    waitpid(pid, &status, 0);
-    if (!WIFEXITED(status) || WEXITSTATUS(status) != 0) {
-        unlink(path.c_str());
-        fprintf(stderr, "Download failed. Get weights from https://huggingface.co/localoptima/paraketto\n");
-        exit(1);
-    }
+    pid_t waited;
+    do { waited = waitpid(pid, &status, 0); } while (waited < 0 && errno == EINTR);
+    if (waited < 0 || !WIFEXITED(status) || WEXITSTATUS(status) != 0)
+        throw Error(std::string("Download failed: ") + url);
+    if (verify) verify(temporary);
+    if (rename(temporary.c_str(), path.c_str()) != 0)
+        throw Error("Cannot install downloaded weights at " + path);
 }
 
 // ---------------------------------------------------------------------------

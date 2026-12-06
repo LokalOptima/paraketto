@@ -136,14 +136,14 @@ src/cutlass_gemm.o: src/cutlass_gemm.cu src/cutlass_nt.cuh src/gemm.h src/kernel
 	$(NVCC) $(NVFLAGS) -arch=$(ARCH) $(CUTLASS_INC) -c $< -o $@
 
 paraketto.cuda: $(DIAR_NATIVE) $(CONFORMER_DEPS) src/chunk_decoder.o src/weights.o src/kernels.o src/cutlass_gemm.o src/audio_resample.o $(AUDIO_GPU)
-	$(CXX) $(CUDA_CXXFLAGS) -DBACKEND_NAME='"CUTLASS FP16"' src/paraketto_cuda.cpp src/conformer.cpp $(DIAR_NATIVE) src/chunk_decoder.o src/weights.o src/kernels.o src/cutlass_gemm.o src/audio_resample.o $(AUDIO_GPU) $(CUDA_LDFLAGS) $(AUDIO_LIBS) -o $@
+	$(CXX) $(CUDA_CXXFLAGS) $(AUDIO_CFLAGS) -DBACKEND_NAME='"CUTLASS FP16"' src/paraketto_cuda.cpp src/conformer.cpp $(DIAR_NATIVE) src/chunk_decoder.o src/weights.o src/kernels.o src/cutlass_gemm.o src/audio_resample.o $(AUDIO_GPU) $(CUDA_LDFLAGS) $(AUDIO_LIBS) -o $@
 
 # cuBLAS GEMM backend (faster on some shapes, requires libcublas)
 src/cublas_gemm.o: src/cublas_gemm.cu src/gemm.h src/kernels.h src/common.h
 	$(NVCC) $(NVFLAGS) -arch=$(ARCH) -c $< -o $@
 
 paraketto.cublas: $(DIAR_NATIVE) $(CONFORMER_DEPS) src/chunk_decoder.o src/weights.o src/kernels.o src/cublas_gemm.o src/audio_resample.o $(AUDIO_GPU)
-	$(CXX) $(CUDA_CXXFLAGS) -DBACKEND_NAME='"cuBLAS FP16"' src/paraketto_cuda.cpp src/conformer.cpp $(DIAR_NATIVE) src/chunk_decoder.o src/weights.o src/kernels.o src/cublas_gemm.o src/audio_resample.o $(AUDIO_GPU) $(CUDA_LDFLAGS) $(AUDIO_LIBS) -lcublas -lcublasLt -o $@
+	$(CXX) $(CUDA_CXXFLAGS) $(AUDIO_CFLAGS) -DBACKEND_NAME='"cuBLAS FP16"' src/paraketto_cuda.cpp src/conformer.cpp $(DIAR_NATIVE) src/chunk_decoder.o src/weights.o src/kernels.o src/cublas_gemm.o src/audio_resample.o $(AUDIO_GPU) $(CUDA_LDFLAGS) $(AUDIO_LIBS) -lcublas -lcublasLt -o $@
 
 # Convert existing weight files to current format (run once after updating)
 repack: $(WEIGHTS)

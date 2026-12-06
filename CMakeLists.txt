@@ -80,7 +80,7 @@ endif()
 # --- Executable (optional) ---
 if(NOT PARAKETTO_BUILD_LIB_ONLY)
     add_executable(paraketto src/paraketto_cuda.cpp)
-    target_link_libraries(paraketto paraketto_lib ${CMAKE_DL_LIBS})
+    target_link_libraries(paraketto paraketto_lib PkgConfig::AUDIO ${CMAKE_DL_LIBS})
     target_compile_definitions(paraketto PRIVATE
         BACKEND_NAME="${PARAKETTO_BACKEND_NAME}"
     )

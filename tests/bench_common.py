@@ -154,7 +154,7 @@ def bench_server(binary: Path, binary_name: str, port: int = 18080, use_correcte
 
     ensure_bench_data()
 
-    with server_process([str(binary), "--server", f":{port}"], port) as server_url:
+    with server_process([str(binary), "--model", "v2", "--server", f":{port}"], port) as server_url:
         def transcribe(path: str) -> dict:
             with open(path, "rb") as f:
                 r = requests.post(f"{server_url}/transcribe", files={"file": f})

@@ -34,7 +34,7 @@ def main():
                 modes = ['asr','joint'] if r%2==0 else ['joint','asr']
                 for mode in modes:
                     command=[str(args.cli.resolve()),'--weights',str(args.asr)]
-                    if mode=='joint': command.extend(['--diarize',str(args.diar)])
+                    if mode=='joint': command.extend(['--diarize','--diarization-weights',str(args.diar)])
                     command.append(str(wav))
                     base=peak=used()
                     start=time.perf_counter()

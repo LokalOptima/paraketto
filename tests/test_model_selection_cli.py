@@ -10,6 +10,7 @@ import unittest
 
 REPO = Path(__file__).resolve().parent.parent
 BINARY = Path(os.environ.get("PARAKETTO_TEST_BINARY", REPO / "paraketto.cuda"))
+DIARIZER = "Nemotron-3-Diarization.q8_0.gguf"
 
 
 class ModelSelectionCLI(unittest.TestCase):
@@ -31,11 +32,11 @@ class ModelSelectionCLI(unittest.TestCase):
                         PATH=str(self.root) + os.pathsep + os.environ.get("PATH", ""),
                         PARAKETTO_DOWNLOAD_MARKER=str(self.download_marker))
 
-    def invoke(self, *args, success=False):
+    def invoke(self, *args, success=False, expect_download=False):
         result = subprocess.run([str(self.binary), *map(str, args)], env=self.env,
                                 cwd=self.root, capture_output=True, text=True, timeout=10)
         self.assertEqual(result.returncode, 0 if success else 1, result.stderr)
-        self.assertFalse(self.download_marker.exists(), "Unexpected network download")
+        self.assertEqual(self.download_marker.exists(), expect_download)
         return result.stdout + result.stderr
 
     def header(self, path, version):
@@ -51,6 +52,11 @@ class ModelSelectionCLI(unittest.TestCase):
             (("--weights",), "requires"),
             (("--weights", "--model", "ultra"), "requires"),
             (("--modle", "ultra", "audio.wav"), "Unknown option"),
+            (("--diarize",), "No WAV files"),
+            (("--server", "--diarize"), "command-line mode"),
+            (("--diarization-weights", "--diarize"), "requires a file path"),
+            (("--diarization-weights", "custom", "audio.wav"), "requires --diarize"),
+            (("--diarization-precision", "q8", "audio.wav"), "requires --diarize"),
         ]:
             with self.subTest(args=args):
                 self.assertIn(message, self.invoke(*args))
@@ -78,9 +84,11 @@ class ModelSelectionCLI(unittest.TestCase):
         self.assertIn("scripts/export_ultra_weights.py", output)
         self.assertIn("moondream/parakeet-ultra", output)
 
-    def test_default_is_v2_and_preset_uses_xdg_cache(self):
+    def test_default_is_ultra_and_presets_use_xdg_cache(self):
+        self.header(self.cache / "paraketto-ultra-fp16.bin", 2)
+        self.assertIn("Model ultra requires architecture v3", self.invoke("audio.wav"))
         self.header(self.cache / "paraketto-fp16.bin", 3)
-        self.assertIn("Model v2 requires architecture v2", self.invoke("audio.wav"))
+        self.assertIn("Model v2 requires architecture v2", self.invoke("--model", "v2", "audio.wav"))
         self.header(self.cache / "paraketto-v3-fp16.bin", 2)
         self.assertIn("Model v3 requires architecture v3", self.invoke("--model", "v3", "audio.wav"))
 
@@ -94,6 +102,25 @@ class ModelSelectionCLI(unittest.TestCase):
         output = self.invoke("--model", "ultra", "--weights", explicit, "audio.wav")
         self.assertIn("Invalid PRKT model header", output)
         self.assertIn(str(explicit), output)
+
+    def test_diarize_download_and_retry(self):
+        self.header(self.cache / "paraketto-ultra-fp16.bin", 3)
+        first = self.invoke("--diarize", "first.wav", "second.wav", expect_download=True)
+        self.assertIn("Download failed: https://huggingface.co/nvidia/Nemotron-3-Diarization/", first)
+        self.assertIn(str(self.cache / DIARIZER), first)
+        self.download_marker.unlink()
+        # A successful HTTP transfer with wrong bytes must also leave the cache empty.
+        (self.root / "curl").write_text(
+            '#!/bin/sh\n: > "$PARAKETTO_DOWNLOAD_MARKER"\nprintf corrupt > "$4"\n')
+        second = self.invoke("audio.wav", "--diarize", expect_download=True)
+        self.assertIn("SHA-256 mismatch", second)
+        self.assertFalse(list(self.cache.glob(DIARIZER + "*")))
+
+    def test_diarization_weights_override_never_downloads(self):
+        self.header(self.cache / "paraketto-ultra-fp16.bin", 3)
+        (self.cache / DIARIZER).touch()
+        output = self.invoke("--diarization-weights", "missing.gguf", "--diarize", "audio.wav")
+        self.assertIn("Cannot open diarization weights: missing.gguf", output)
 
 
 if __name__ == "__main__":

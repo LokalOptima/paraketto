@@ -20,7 +20,7 @@ def main():
             if p.returncode: raise RuntimeError(f'{model}: {p.stderr[-1200:]}')
             return p.stdout.splitlines()
         plain = run([])
-        labeled = [json.loads(row) for row in run(['--diarize',args.diarizer])]
+        labeled = [json.loads(row) for row in run(['--diarize','--diarization-weights',args.diarizer])]
         if len(plain)!=len(args.wavs) or len(plain)!=len(labeled): raise RuntimeError('missing files')
         for path,text,record in zip(args.wavs,plain,labeled):
             if record['text']!=text or record['sample_rate']!=16000:

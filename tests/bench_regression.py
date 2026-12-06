@@ -51,7 +51,7 @@ def load_manifest(name: str) -> list[dict]:
 
 def start_server(binary: Path, port: int = 18080) -> subprocess.Popen:
     server = subprocess.Popen(
-        [str(binary), "--server", f":{port}"],
+        [str(binary), "--model", "v2", "--server", f":{port}"],
         stderr=subprocess.DEVNULL,
     )
     deadline = time.monotonic() + 30
