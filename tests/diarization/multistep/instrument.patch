@@ -110,15 +110,15 @@
 +#include "device_steps.cuh"
 --- a/tests/diarization/bench.cpp
 +++ b/tests/diarization/bench.cpp
-@@ -60,6 +60,7 @@
+@@ -62,6 +62,7 @@
      const char* name;
      bool joint, graph, priority;
      int mask = 0;
 +    int width = 1;
+     unsigned push_seconds = 0;
+     bool ahead = false;
  };
-
- using Pipeline = paraketto::Pipeline;
-@@ -78,31 +79,25 @@
+@@ -82,39 +83,25 @@
 
  static int benchmark(char** argv, std::string suite) {
      std::vector<Mode> modes;
@@ -137,8 +137,16 @@
 -                 {"graph_encoder", true, true, false, bit(enc)}, {"graph_decoder", true, true, false, bit(dec)},
 -                 {"graph_mel_encoder", true, true, false, bit(mel) | bit(enc)},
 -                 {"graph_priority", true, true, true}};
+-    } else if (suite == "windows") {
+-        modes = {{"asr", false, true, true}, {"whole", true, true, true},
+-                 {"push256", true, true, true, 0, 256}, {"push1024", true, true, true, 0, 1024}};
+-    } else if (suite == "pipeline") {
+-        modes = {{"asr", false, true, true}, {"whole", true, true, true},
+-                 {"ahead256", true, true, true, 0, 256, true}, {"ahead1024", true, true, true, 0, 1024, true}};
+-    } else if (suite == "capture") {
+-        modes = {{"whole", true, true, true}};
 -    } else {
--        throw std::invalid_argument("suite must be matched, phases or graphs");
+-        throw std::invalid_argument("unknown benchmark suite");
 -    }
 +    using Method = paraketto::BatchMethod;
 +    const bool confirm = suite.find("-confirm") != std::string::npos;
@@ -163,7 +171,7 @@
      pipe.init(paraketto::Weights::prefetch(argv[2]));
      pipe.on_phase = record_phase;
      nemo_speech_diar_model_config cfg{};
-@@ -145,7 +140,9 @@
+@@ -161,7 +148,9 @@
      };
 
      phase_reset(0);
@@ -173,11 +181,11 @@
      diar_frontend_workers(1);
      const auto ref_diar = diarize();
      const auto ref_tags = label_words(pipe.last_timestamps, ref_diar);
-@@ -172,12 +169,20 @@
+@@ -214,12 +203,20 @@
+             first = static_cast<unsigned>(parsed);
          }
-     } restore{pipe, regular, priority};
-
--    for (int pass = 0; pass < 4; ++pass) {
+     }
+-    for (int pass = 0; pass < (suite == "capture" ? 1 : 4); ++pass) {
 +    pipe.stream = pipe.cuda_model.stream = priority;
 +    for (int width : {2, 4}) {
 +        batch.width = width;
@@ -193,9 +201,9 @@
              pipe.stream = pipe.cuda_model.stream = mode.priority ? priority : regular;
 +            batch.width = mode.width;
              phase_reset(mode.mask);
+             if (timing.is_open() && mode.joint) record_windows(windows, first, length);
              auto start = Clock::now();
-             std::future<std::vector<Turn>> worker;
-@@ -204,6 +209,7 @@
+@@ -255,6 +252,7 @@
                      throw std::runtime_error("diarizer started outside the selected phase");
              }
              if (count != (mode.joint ? windows : 0)) throw std::runtime_error("missing diarization windows");
@@ -203,7 +211,7 @@
              bool same_asr = transcript == ref_asr;
              bool same_diar = !mode.joint || turns == ref_diar;
              bool same_tags = !mode.joint || tags == ref_tags;
-@@ -212,7 +218,7 @@
+@@ -263,7 +261,7 @@
                  << stats.boundary_wait_s << ',' << total - asr_s << ',' << count << ',' << stats.starts[mel]
                  << ',' << stats.starts[enc] << ',' << stats.starts[dec] << ',' << stats.starts[drained]
                  << ',' << turns.size() << ',' << same_asr << ',' << same_diar << ',' << same_tags

@@ -3314,3 +3314,9 @@ state update and input gather. Independent repeats left joint time at about
 stays the baseline. All decoder decisions, timestamps, 1,380 speaker turns
 and 11,659 word assignments matched. The next timing target is Nemotron’s
 remaining work after ASR finishes. [Measurements and reproduction](tests/diarization/multistep/README.md)
+
+## 2026-12-06 — Overlapping Nemotron feature preparation with GPU windows
+
+On the 87-minute meeting, the first Nemotron GPU window waited 700 ms for whole-file preprocessing. Feeding 256-second blocks started inference after 29 ms. Preparing the next block on a CPU worker while the GPU processed the current block brought joint time down from 3.902 s to 3.691 s across eight trials in two processes. Paraketto alone took 3.167 s. The median time between the transcript becoming available and the joined result fell from 289 ms to 11 ms. All timestamps, turns and word assignments matched serial inference.
+
+The remaining gap is mostly in the period where both models run. In four late windows, Q8 matrix multiplication, its split-K reduction and input quantization accounted for 64.5% of GPU kernel time. Those operations are the next target for the native port. [Window profiles and measurements](tests/diarization/README.md#pipelining-the-nemotron-frontend)

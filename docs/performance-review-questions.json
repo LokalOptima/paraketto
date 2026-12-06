@@ -44,6 +44,7 @@
   "Have you removed host synchronization between GPU operations whose only dependency is already enforced by execution on the same CUDA stream?",
   "Have you kept synchronization added solely for profiling out of the normal execution path?",
   "Have you measured the cumulative cost of the CPU round trip performed on every decoder step?",
+  "Have you measured end-to-end wall time with CPU audio features prepared one block ahead while the GPU processes the current block?",
   "Have you verified that copies expected to overlap actually do so with the host-memory allocation being used?",
   "Have you passed the intended CUDA stream to workspace initialization and fallback operations as well as normal kernel launches?",
   "Have you prevented concurrent operations from overwriting a shared GEMM workspace?",

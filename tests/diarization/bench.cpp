@@ -2,6 +2,8 @@
 #include <nemo_speech/diar.h>
 #include <chrono>
 #include "phase_gate.h"
+#include "frontend.h"
+#include <cstdlib>
 #include <memory>
 #include <fstream>
 #include <array>
@@ -60,6 +62,8 @@ struct Mode {
     const char* name;
     bool joint, graph, priority;
     int mask = 0;
+    unsigned push_seconds = 0;
+    bool ahead = false;
 };
 
 using Pipeline = paraketto::Pipeline;
@@ -93,8 +97,16 @@ static int benchmark(char** argv, std::string suite) {
                  {"graph_encoder", true, true, false, bit(enc)}, {"graph_decoder", true, true, false, bit(dec)},
                  {"graph_mel_encoder", true, true, false, bit(mel) | bit(enc)},
                  {"graph_priority", true, true, true}};
+    } else if (suite == "windows") {
+        modes = {{"asr", false, true, true}, {"whole", true, true, true},
+                 {"push256", true, true, true, 0, 256}, {"push1024", true, true, true, 0, 1024}};
+    } else if (suite == "pipeline") {
+        modes = {{"asr", false, true, true}, {"whole", true, true, true},
+                 {"ahead256", true, true, true, 0, 256, true}, {"ahead1024", true, true, true, 0, 1024, true}};
+    } else if (suite == "capture") {
+        modes = {{"whole", true, true, true}};
     } else {
-        throw std::invalid_argument("suite must be matched, phases or graphs");
+        throw std::invalid_argument("unknown benchmark suite");
     }
     std::ofstream out(argv[4]);
     out.exceptions(std::ios::badbit | std::ios::failbit);
@@ -128,12 +140,16 @@ static int benchmark(char** argv, std::string suite) {
         phase_set(drained);
         return std::make_pair(std::move(text), pipe.last_timestamps.json());
     };
-    auto diarize = [&] {
+    auto diarize = [&](unsigned push_seconds = 0, bool ahead = false, bool verify = false) {
         nemo_speech_diar_stream* raw_stream = nullptr;
         check(nemo_speech_diar_stream_open(model.get(), &raw_stream));
         std::unique_ptr<nemo_speech_diar_stream, decltype(&nemo_speech_diar_stream_close)>
             stream(raw_stream, nemo_speech_diar_stream_close);
-        check(nemo_speech_diar_stream_push_f32(stream.get(), wav.samples.data(), wav.samples.size(), 16000));
+        size_t block = push_seconds ? size_t(push_seconds) * 16000 : wav.samples.size();
+        DiarFrontendLookahead frontend(ahead ? wav.samples.data() : nullptr, wav.samples.size(), block, verify);
+        for (size_t pos = 0; pos < wav.samples.size(); pos += block)
+            check(nemo_speech_diar_stream_push_f32(stream.get(), wav.samples.data() + pos,
+                                                   std::min(block, wav.samples.size() - pos), 16000));
         check(nemo_speech_diar_stream_finish(stream.get()));
         size_t count = 0;
         check(nemo_speech_diar_segments(stream.get(), nullptr, nullptr, 0, &count));
@@ -156,6 +172,12 @@ static int benchmark(char** argv, std::string suite) {
     if (diarize() != ref_diar) throw std::runtime_error("parallel frontend changed turns");
     const unsigned windows = phase_stats().starts[other];
     if (!windows) throw std::runtime_error("no reference windows; check input and SDK version");
+    if (suite == "pipeline") {
+        for (const auto& mode : modes) {
+            if (mode.ahead && diarize(mode.push_seconds, true, true) != ref_diar)
+                throw std::runtime_error("lookahead changed speaker turns");
+        }
+    }
     pipe.cuda_model.use_step_graph = true;
     if (transcribe() != ref_asr) throw std::runtime_error("graph warmup changed ASR");
 
@@ -172,19 +194,40 @@ static int benchmark(char** argv, std::string suite) {
         }
     } restore{pipe, regular, priority};
 
-    for (int pass = 0; pass < 4; ++pass) {
+    std::ofstream timing;
+    if (suite == "windows" || suite == "pipeline" || suite == "capture") {
+        timing.exceptions(std::ios::badbit | std::ios::failbit);
+        timing.open(std::string(argv[4]) + ".windows.csv");
+        timing << "round,mode,window,start_s,end_s,encoder_s,decoder_s\n";
+    }
+    unsigned first = 0, length = 0;
+    if (suite == "capture") {
+        const char* value = std::getenv("PARAKETTO_CAPTURE_FIRST");
+        length = std::min(4u, windows);
+        first = std::max(1u, windows - length);
+        if (value) {
+            std::string input(value);
+            size_t consumed = 0;
+            auto parsed = std::stoul(input, &consumed);
+            if (consumed != input.size() || parsed == 0 || parsed > windows)
+                throw std::invalid_argument("invalid first capture window");
+            first = static_cast<unsigned>(parsed);
+        }
+    }
+    for (int pass = 0; pass < (suite == "capture" ? 1 : 4); ++pass) {
         for (size_t i = 0; i < modes.size(); ++i) {
             const size_t order = pass % 2 ? modes.size() - i - 1 : i;
             const auto& mode = modes[(order + pass / 2) % modes.size()];
             pipe.cuda_model.use_step_graph = mode.graph;
             pipe.stream = pipe.cuda_model.stream = mode.priority ? priority : regular;
             phase_reset(mode.mask);
+            if (timing.is_open() && mode.joint) record_windows(windows, first, length);
             auto start = Clock::now();
             std::future<std::vector<Turn>> worker;
             double diar_s = 0;
             if (mode.joint) worker = std::async(std::launch::async, [&] {
                 auto begin = Clock::now();
-                auto turns = diarize();
+                auto turns = diarize(mode.push_seconds, mode.ahead);
                 diar_s = elapsed(begin);
                 return turns;
             });
@@ -196,6 +239,14 @@ static int benchmark(char** argv, std::string suite) {
             double join_s = elapsed(join_start);
             double total = elapsed(start);
 
+            if (timing.is_open() && mode.joint) {
+                unsigned index = 0;
+                for (const auto& w : take_window_timings()) {
+                    auto offset = [&](auto t) { return std::chrono::duration<double>(t - start).count(); };
+                    timing << pass << ',' << mode.name << ',' << ++index << ',' << offset(w.start)
+                           << ',' << offset(w.end) << ',' << w.encoder_s << ',' << w.decoder_s << '\n';
+                }
+            }
             auto stats = phase_stats();
             unsigned count = 0;
             for (int j = 0; j < nphases; ++j) {

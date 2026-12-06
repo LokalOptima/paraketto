@@ -1,5 +1,8 @@
 #include "phase_gate.h"
 #include <chrono>
+#include <cuda_profiler_api.h>
+#include <cuda_runtime_api.h>
+#include <nvtx3/nvToolsExt.h>
 #include <condition_variable>
 #include <dlfcn.h>
 #include <mutex>
@@ -17,6 +20,13 @@ PhaseStats stats;
 auto since=Clock::now();
 bool may_run() {return current==drained || !allowed || (allowed & bit(current));}
 double seconds(Clock::duration d) {return std::chrono::duration<double>(d).count();}
+bool recording = false;
+std::vector<WindowTiming> windows;
+unsigned capture_first = 0, capture_last = 0;
+cudaError_t capture_status = cudaSuccess;
+double phase_elapsed(Phase p, Clock::time_point now) {
+    return stats.seconds[p] + (current == p ? seconds(now - since) : 0.0);
+}
 struct Permit {
     Permit() {
         std::unique_lock lock(mutex);
@@ -24,13 +34,46 @@ struct Permit {
         if (in_window) throw std::logic_error("benchmark expects one diarizer");
         in_window=true;
         ++stats.starts[current];
+        if (recording) {
+            unsigned index = windows.size() + 1;
+            if (index == capture_first) capture_status = cudaProfilerStart();
+            if (index >= capture_first && index <= capture_last) nvtxRangePushA("Sortformer window");
+            auto now = Clock::now();
+            windows.push_back({now, {}, phase_elapsed(enc, now), phase_elapsed(dec, now)});
+        }
     }
     ~Permit() {
         std::lock_guard lock(mutex);
+        if (recording) {
+            auto& w = windows.back();
+            w.end = Clock::now();
+            w.encoder_s = phase_elapsed(enc, w.end) - w.encoder_s;
+            w.decoder_s = phase_elapsed(dec, w.end) - w.decoder_s;
+            unsigned index = windows.size();
+            if (index >= capture_first && index <= capture_last) nvtxRangePop();
+            if (index == capture_last && capture_status == cudaSuccess)
+                capture_status = cudaProfilerStop();
+        }
         in_window=false;
         changed.notify_all();
     }
 };
+}
+void record_windows(unsigned count, unsigned first, unsigned length) {
+    if (length && (!first || first > count || length > count - first + 1))
+        throw std::invalid_argument("capture range outside meeting");
+    capture_status = cudaSuccess;
+    windows.clear();
+    windows.reserve(count);
+    capture_first = first;
+    capture_last = length ? first + length - 1 : 0;
+    recording = true;
+}
+std::vector<WindowTiming> take_window_timings() {
+    recording = false;
+    if (capture_status != cudaSuccess)
+        throw std::runtime_error(cudaGetErrorString(capture_status));
+    return std::move(windows);
 }
 extern "C" void phase_reset(int mask) {
     std::lock_guard lock(mutex);

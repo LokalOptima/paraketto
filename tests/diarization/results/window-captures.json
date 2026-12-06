@@ -1,0 +1,244 @@
+{
+  "gpu": "RTX 5070 Ti",
+  "sdk": "NeMo-Speech.cpp v0.3.1 CUDA, v3-offline, Q8 GGUF",
+  "nsight": "Nsight Systems 2025.1.3, CUDA Graph node tracing",
+  "mode": "Whole-file input, eight CPU frontend workers, high-priority CUTLASS one-step ASR",
+  "captures": [
+    {
+      "name": "tail",
+      "first_window": 244,
+      "last_window": 247,
+      "nvtx_window_host_ms": [
+        7.3818,
+        7.0223,
+        6.8322,
+        6.8005
+      ],
+      "kernel_execution_wall_ms_inside_nvtx": {
+        "neither": 4.6176,
+        "asr_only": 0.0,
+        "diar_only": 23.4192,
+        "both": 0.0
+      },
+      "diar_kernel_sum_ms": 23.4874,
+      "diar_kernels": [
+        {
+          "kernel": "skq8_gemm",
+          "calls": 500,
+          "sum_ms": 11.0812
+        },
+        {
+          "kernel": "flash_attn_ext_f16",
+          "calls": 124,
+          "sum_ms": 2.4216
+        },
+        {
+          "kernel": "skq8_reduce_splitk",
+          "calls": 500,
+          "sum_ms": 2.2768
+        },
+        {
+          "kernel": "skq8_quantize",
+          "calls": 500,
+          "sum_ms": 1.7917
+        },
+        {
+          "kernel": "norm_mul_add_f32",
+          "calls": 256,
+          "sum_ms": 1.5064
+        },
+        {
+          "kernel": "rope_neox",
+          "calls": 248,
+          "sum_ms": 1.2068
+        },
+        {
+          "kernel": "convert_unary",
+          "calls": 124,
+          "sum_ms": 0.8509
+        },
+        {
+          "kernel": "flash_attn_stream_k_fixup_general",
+          "calls": 124,
+          "sum_ms": 0.7884
+        },
+        {
+          "kernel": "unary_op_kernel",
+          "calls": 136,
+          "sum_ms": 0.6605
+        },
+        {
+          "kernel": "k_bin_bcast",
+          "calls": 264,
+          "sum_ms": 0.5197
+        },
+        {
+          "kernel": "convert_unary_cont_vec4",
+          "calls": 128,
+          "sum_ms": 0.1429
+        },
+        {
+          "kernel": "Kernel2",
+          "calls": 12,
+          "sum_ms": 0.1136
+        },
+        {
+          "kernel": "mul_mat_q",
+          "calls": 4,
+          "sum_ms": 0.0444
+        },
+        {
+          "kernel": "mul_mat_q_stream_k_fixup",
+          "calls": 4,
+          "sum_ms": 0.0272
+        },
+        {
+          "kernel": "cpy_scalar_transpose",
+          "calls": 8,
+          "sum_ms": 0.0213
+        },
+        {
+          "kernel": "im2col_1d_tiled_kernel",
+          "calls": 4,
+          "sum_ms": 0.0149
+        },
+        {
+          "kernel": "concat_cont",
+          "calls": 4,
+          "sum_ms": 0.0136
+        },
+        {
+          "kernel": "quantize_mmq_q8_1",
+          "calls": 4,
+          "sum_ms": 0.0052
+        }
+      ],
+      "host_device_transfers": [
+        {
+          "direction": "HtoD",
+          "copies": 12,
+          "bytes": 6529312,
+          "host_api_ms": 0.4687,
+          "device_copy_ms": 0.3439
+        },
+        {
+          "direction": "DtoH",
+          "copies": 8,
+          "bytes": 2721792,
+          "host_api_ms": 24.1924,
+          "device_copy_ms": 0.126
+        }
+      ]
+    },
+    {
+      "name": "shared",
+      "first_window": 86,
+      "last_window": 89,
+      "nvtx_window_host_ms": [
+        7.7036,
+        46.1873,
+        8.7972,
+        8.4623
+      ],
+      "kernel_execution_wall_ms_inside_nvtx": {
+        "neither": 2.9984,
+        "asr_only": 10.8217,
+        "diar_only": 11.9849,
+        "both": 45.3453
+      },
+      "diar_kernel_sum_ms": 57.4365,
+      "diar_kernels": [
+        {
+          "kernel": "skq8_gemm",
+          "calls": 500,
+          "sum_ms": 17.6653
+        },
+        {
+          "kernel": "skq8_quantize",
+          "calls": 500,
+          "sum_ms": 17.2874
+        },
+        {
+          "kernel": "skq8_reduce_splitk",
+          "calls": 500,
+          "sum_ms": 7.8782
+        },
+        {
+          "kernel": "flash_attn_stream_k_fixup_general",
+          "calls": 124,
+          "sum_ms": 3.182
+        },
+        {
+          "kernel": "flash_attn_ext_f16",
+          "calls": 124,
+          "sum_ms": 2.969
+        },
+        {
+          "kernel": "unary_op_kernel",
+          "calls": 136,
+          "sum_ms": 2.7882
+        },
+        {
+          "kernel": "norm_mul_add_f32",
+          "calls": 256,
+          "sum_ms": 1.6333
+        },
+        {
+          "kernel": "rope_neox",
+          "calls": 248,
+          "sum_ms": 1.5147
+        },
+        {
+          "kernel": "k_bin_bcast",
+          "calls": 264,
+          "sum_ms": 1.0594
+        },
+        {
+          "kernel": "convert_unary",
+          "calls": 124,
+          "sum_ms": 0.9541
+        },
+        {
+          "kernel": "convert_unary_cont_vec4",
+          "calls": 128,
+          "sum_ms": 0.1976
+        },
+        {
+          "kernel": "Kernel2",
+          "calls": 12,
+          "sum_ms": 0.1387
+        },
+        {
+          "kernel": "mul_mat_q",
+          "calls": 4,
+          "sum_ms": 0.0491
+        },
+        {
+          "kernel": "concat_cont",
+          "calls": 4,
+          "sum_ms": 0.0417
+        },
+        {
+          "kernel": "mul_mat_q_stream_k_fixup",
+          "calls": 4,
+          "sum_ms": 0.0306
+        },
+        {
+          "kernel": "cpy_scalar_transpose",
+          "calls": 8,
+          "sum_ms": 0.0219
+        },
+        {
+          "kernel": "im2col_1d_tiled_kernel",
+          "calls": 4,
+          "sum_ms": 0.0173
+        },
+        {
+          "kernel": "quantize_mmq_q8_1",
+          "calls": 4,
+          "sum_ms": 0.0079
+        }
+      ]
+    }
+  ]
+}

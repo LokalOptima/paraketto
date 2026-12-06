@@ -2,7 +2,7 @@
 set -euo pipefail
 
 if (( $# < 5 || $# > 6 )); then
-    echo "Usage: $0 NEMO_SDK WAV ASR_WEIGHTS DIAR_GGUF OUTPUT_CSV [matched|phases|graphs]" >&2
+    echo "Usage: $0 NEMO_SDK WAV ASR_WEIGHTS DIAR_GGUF OUTPUT_CSV [matched|phases|graphs|windows|pipeline|capture]" >&2
     exit 2
 fi
 root=$(cd "$(dirname "$0")/../.." && pwd)
