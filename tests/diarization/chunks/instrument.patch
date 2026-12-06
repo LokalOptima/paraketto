@@ -1,0 +1,391 @@
+--- a/src/kernels.cu
++++ b/src/kernels.cu
+@@ -242,6 +242,8 @@
+ __global__ void dual_argmax_kernel(const half* __restrict__ logits,
+                                     int* __restrict__ out,
+                                     int vocab_size, int total) {
++    logits += size_t(blockIdx.x) * total;
++    out += 2 * blockIdx.x;
+     int tid = threadIdx.x;
+     int nthreads = blockDim.x;
+
+@@ -364,6 +366,10 @@
+                                  half* __restrict__ h_out,
+                                  half* __restrict__ c_out,
+                                  int H) {
++    gates += size_t(blockIdx.y) * 4 * H;
++    c_prev += blockIdx.y * H;
++    h_out += blockIdx.y * H;
++    c_out += blockIdx.y * H;
+     int i = blockIdx.x * blockDim.x + threadIdx.x;
+     if (i < H) {
+         // gates layout: [i, o, f, g] each of size H (ONNX LSTM gate order: iofc)
+@@ -425,6 +431,9 @@
+ __global__ void concat_vectors_kernel(const half* __restrict__ a,
+                                        const half* __restrict__ b,
+                                        half* __restrict__ out, int D) {
++    a += blockIdx.x * D;
++    b += blockIdx.x * D;
++    out += blockIdx.x * 2 * D;
+     int tid = threadIdx.x;
+     int D2 = D / 2;
+     const half2* a2 = (const half2*)a;
+@@ -1074,3 +1083,5 @@
+ }
+
+ } // namespace paraketto
++
++#include "chunk_kernels.cuh"
+--- a/src/cutlass_gemm.cu
++++ b/src/cutlass_gemm.cu
+@@ -387,7 +387,7 @@
+     } else if (col_m == 3072 || (col_m <= 1024 && col_n >= 128 && col_k == 256)) {
+         // Fused QKV (3072x63x1024) and sub conv.6 (1008x256x256): deep pipeline
+         run_gemm<GemmNN_64x64_32_s10>(col_m, col_n, col_k, W, ldA, X, ldB, Y, ldC, alpha, beta, stream);
+-    } else if (col_n == 1 && col_k <= 640) {
++    } else if ((col_n == 1 && col_k <= 640) || (col_m == 640 && col_k == 640 && col_n <= 64)) {
+         // Decoder GEMV (dec_proj 640x1x640): small tile, 3 stages
+         run_gemm<GemmNN_64x64_32_s3>(col_m, col_n, col_k, W, ldA, X, ldB, Y, ldC, alpha, beta, stream);
+     } else if (col_m >= 2048 && col_n >= 128) {
+--- a/src/paraketto.h
++++ b/src/paraketto.h
+@@ -11,6 +11,7 @@
+
+ #pragma once
+
++#include "chunk_decoder.h"
+ #include "conformer.h"      // CudaModel, Weights, model constants
+ #include "common.h"      // CUDA_CHECK, mel constants
+ #include "wav.h"         // read_wav, WavData
+@@ -79,6 +80,8 @@
+     Pipeline(const Pipeline&) = delete;
+     Pipeline& operator=(const Pipeline&) = delete;
+
++    ChunkDecoder batch;
++    int source_chunk = 0;
+     Weights weights;
+     CudaModel cuda_model;
+     MelSpec mel;
+@@ -122,6 +125,8 @@
+     // full GPU (Error::cuda == cudaErrorMemoryAllocation).
+     std::string transcribe(const float* samples, int num_samples,
+                            ChunkCallback on_chunk = nullptr, bool timestamp_diagnostics = false) {
++        batch.reset();
++        source_chunk = 0;
+         last_timestamps.reset(timestamp_diagnostics,num_samples);
+         const int max_chunk_samples = MAX_MEL_FRAMES * HOP;
+         if (num_samples <= max_chunk_samples)
+@@ -134,7 +139,10 @@
+         int pos = 0;
+         int n_chunks = (int)splits.size() + 1;
+
++        batch.collecting = batch.width > 1;
++        int published = 0;
+         for (int i = 0; i < n_chunks; i++) {
++            source_chunk = i;
+             int end = (i < (int)splits.size()) ? splits[i] : num_samples;
+             int len = end - pos;
+             if (len <= 0) { pos = end; continue; }
+@@ -144,11 +152,21 @@
+             enc_ms += last_enc_ms;
+             dec_ms += last_dec_ms;
+
++            bool publish = !batch.collecting || (i+1) % batch.width == 0 || i+1 == n_chunks;
++            if (batch.collecting && publish) {
++                if (on_phase) on_phase(Phase::decoding);
++                auto begin = std::chrono::steady_clock::now();
++                chunk_text = batch.decode(cuda_model,last_timestamps);
++                dec_ms += std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-begin).count();
++                if (on_phase) on_phase(Phase::idle);
++            }
+             if (!chunk_text.empty()) {
+                 if (!result.empty()) result += ' ';
+                 result += chunk_text;
+             }
+-            if (on_chunk) on_chunk(i, n_chunks);
++            if (publish && on_chunk) {
++                for (; published <= i; ++published) on_chunk(published, n_chunks);
++            }
+             pos = end;
+         }
+
+@@ -218,11 +236,13 @@
+         CUDA_CHECK(cudaStreamSynchronize(stream));
+         auto t_enc = std::chrono::high_resolution_clock::now();
+
+-        if (on_phase) on_phase(Phase::decoding);
+-        int chunk = int(last_timestamps.chunks.size());
++        if (on_phase && !batch.collecting) on_phase(Phase::decoding);
++        int chunk = last_timestamps.enabled ? int(last_timestamps.chunks.size()) : source_chunk;
+         if (last_timestamps.enabled)
+             last_timestamps.chunks.push_back({chunk,T,source_offset,int64_t(source_offset)+num_samples,std::move(source_map)});
+-        auto text = decode(T,chunk);
++        std::string text;
++        if (batch.collecting) batch.retain(cuda_model,T,chunk);
++        else text = decode(T,chunk);
+         if (on_phase) on_phase(Phase::idle);
+         auto t_dec = std::chrono::high_resolution_clock::now();
+
+@@ -275,6 +295,8 @@
+             int frame = t;
+             if (step > 0) { t += step; emitted = 0; }
+             else if (token == blank_id || emitted >= 2) { t++; emitted = 0; }
++            ++batch.iterations;
++            batch.record(chunk,frame,token,step,t-frame);
+             if (last_timestamps.enabled && token != blank_id)
+                 last_timestamps.token(token,vocab[token],chunk,frame,step,t-frame);
+         }
+--- a/tests/diarization/bench.cpp
++++ b/tests/diarization/bench.cpp
+@@ -11,6 +11,7 @@
+ #include <fstream>
+ #include <array>
+ #include <cmath>
++#include <algorithm>
+
+ #include <future>
+
+@@ -62,12 +63,13 @@
+     return masks;
+ }
+ struct Mode {
+-    const char* name;
++    std::string name;
+     bool joint, graph, priority;
+     int mask = 0;
+     unsigned push_seconds = 0;
+     bool ahead = false;
+     int decoder_limit = -1;
++    int width = 1;
+ };
+
+ using Pipeline = paraketto::Pipeline;
+@@ -86,46 +88,24 @@
+
+ static int benchmark(char** argv, std::string suite) {
+     std::vector<Mode> modes;
+-    if (suite == "matched") {
+-        modes = {{"graph_asr_priority", false, true, true}, {"graph_free", true, true, false},
+-                 {"graph_priority", true, true, true}};
+-    } else if (suite == "phases") {
+-        modes = {{"asr", false, false, false}, {"free", true, false, false},
+-                 {"encoder", true, false, false, bit(enc)}, {"decoder", true, false, false, bit(dec)},
+-                 {"mel_encoder", true, false, false, bit(mel) | bit(enc)},
+-                 {"high_priority", true, false, true},
+-                 {"soft_mel_encoder", true, false, false, bit(mel) | bit(enc) | allow_window_to_finish}};
+-    } else if (suite == "graphs") {
+-        modes = {{"asr", false, false, false}, {"free", true, false, false},
+-                 {"graph_asr", false, true, false}, {"graph_free", true, true, false},
+-                 {"graph_encoder", true, true, false, bit(enc)}, {"graph_decoder", true, true, false, bit(dec)},
+-                 {"graph_mel_encoder", true, true, false, bit(mel) | bit(enc)},
+-                 {"graph_priority", true, true, true}};
+-    } else if (suite == "windows") {
+-        modes = {{"asr", false, true, true}, {"whole", true, true, true},
+-                 {"push256", true, true, true, 0, 256}, {"push1024", true, true, true, 0, 1024}};
+-    } else if (suite == "pipeline") {
+-        modes = {{"asr", false, true, true}, {"whole", true, true, true},
+-                 {"ahead256", true, true, true, 0, 256, true}, {"ahead1024", true, true, true, 0, 1024, true}};
+-    } else if (suite == "capture") {
+-        modes = {{"whole", true, true, true}};
+-    } else if (suite == "q8") {
+-        modes = {{"ahead256", true, true, true, 0, 256, true}};
+-    } else if (suite == "q8-schedule") {
+-        modes = {{"asr", false, true, true}, {"ahead256", true, true, true, 0, 256, true},
+-                 {"decoder1", true, true, true, 0, 256, true, 1},
+-                 {"decoder2", true, true, true, 0, 256, true, 2}};
+-    } else {
+-        throw std::invalid_argument("unknown benchmark suite");
++    const bool confirm = suite == "confirm";
++    const bool pace = suite.rfind("pace-",0) == 0;
++    if (suite != "sweep" && !confirm && !pace && suite != "gemm")
++        throw std::invalid_argument("use sweep, confirm, pace-WIDTH or gemm");
++    auto wav = paraketto::read_wav(argv[1]);
++    Pipeline pipe;
++    auto& groups = pipe.batch;
++    pipe.init(paraketto::Weights::prefetch(argv[2]));
++    if (suite == "gemm") {
++        groups.reserve(pipe.cuda_model,52);
++        groups.measure_gemms(pipe.cuda_model, argv[4]);
++        return 0;
+     }
+     std::ofstream out(argv[4]);
+     out.exceptions(std::ios::badbit | std::ios::failbit);
+     out << "round,mode,total_s,asr_s,diar_s,mel_s,enc_s,dec_s,boundary_wait_s,after_asr_s,"
+-           "windows,mel_starts,enc_starts,dec_starts,drain_starts,turns,asr_same,diar_same,word_labels_same,join_s"
++           "windows,mel_starts,enc_starts,dec_starts,drain_starts,turns,asr_same,diar_same,word_labels_same,join_s,width,chunks,iterations,decisions,first_chunk_s,trace_same"
+         << std::endl;
+-    auto wav = paraketto::read_wav(argv[1]);
+-    Pipeline pipe;
+-    pipe.init(paraketto::Weights::prefetch(argv[2]));
+     pipe.on_phase = record_phase;
+     nemo_speech_diar_model_config cfg{};
+     cfg.size = sizeof(cfg);
+@@ -145,11 +125,16 @@
+     std::unique_ptr<nemo_speech_diar_model, decltype(&nemo_speech_diar_destroy)>
+         model(raw_model, nemo_speech_diar_destroy);
+
++    double first_chunk_s = 0;
+     auto transcribe = [&] {
++        auto begin = Clock::now();
++        first_chunk_s = 0;
++        auto published = [&](int, int) { if (!first_chunk_s) first_chunk_s = elapsed(begin); };
+         // Always release a waiting diarizer window, including on an ASR error.
+         std::string text;
+         try {
+-            text = pipe.transcribe(wav.samples.data(), wav.samples.size(), nullptr, true);
++            text = pipe.transcribe(wav.samples.data(), wav.samples.size(), published, true);
++            if (!first_chunk_s) first_chunk_s = elapsed(begin);
+         } catch (...) {
+             phase_set(drained);
+             throw;
+@@ -179,11 +164,35 @@
+
+     phase_reset(0);
+     const auto ref_asr = transcribe();
++    const auto ref_trace = groups.trace;
++    int chunks = pipe.last_timestamps.chunks.size();
++    if (!chunks) throw std::runtime_error("benchmark requires at least one audio chunk");
++    const int max_width = std::min(chunks, 64);
++    groups.reserve(pipe.cuda_model,max_width);
++    auto add = [&](int width, bool joint, int limit, std::string tag) {
++        modes.push_back({std::move(tag),joint,true,true,0,256,joint,limit,width});
++    };
++    if (pace) {
++        int width = std::stoi(suite.substr(5));
++        if (width < 1 || width > max_width) throw std::invalid_argument("invalid pace width");
++        add(width,false,-1,"asr");
++        add(width,true,-1,"free");
++        add(width,true,2,"old_limit");
++        if (width > 1) add(width,true,2*width,"scaled_limit");
++    } else {
++        std::vector<int> widths{1};
++        for (int w : {4,8,16,max_width}) if (w <= max_width && w > widths.back()) widths.push_back(w);
++        for (int w : widths) {
++            add(w,false,-1,"asr");
++            add(w,true,-1,"free");
++        }
++        add(1,true,2,"previous_limit");
++    }
++    if (confirm) std::reverse(modes.begin(),modes.end());
+     diar_frontend_workers(1);
+     const auto ref_diar = diarize();
+     const auto ref_tags = label_words(pipe.last_timestamps, ref_diar);
+-    if (suite == "q8" || suite == "q8-schedule")
+-        fingerprint_q8_reference(std::string(argv[4]) + ".sha256", ref_asr.first, ref_asr.second, ref_diar, ref_tags);
++    fingerprint_q8_reference(std::string(argv[4]) + ".sha256", ref_asr.first, ref_asr.second, ref_diar, ref_tags);
+     pipe.cuda_model.reuse_prediction_after_blank = true;
+     if (transcribe() != ref_asr) throw std::runtime_error("predictor reuse changed ASR");
+     diar_frontend_workers(8);
+@@ -191,12 +200,6 @@
+     if (diarize() != ref_diar) throw std::runtime_error("parallel frontend changed turns");
+     const unsigned windows = phase_stats().starts[other];
+     if (!windows) throw std::runtime_error("no reference windows; check input and SDK version");
+-    if (suite == "pipeline" || suite == "q8") {
+-        for (const auto& mode : modes) {
+-            if (mode.ahead && diarize(mode.push_seconds, true, true) != ref_diar)
+-                throw std::runtime_error("lookahead changed speaker turns");
+-        }
+-    }
+     pipe.cuda_model.use_step_graph = true;
+     if (transcribe() != ref_asr) throw std::runtime_error("graph warmup changed ASR");
+
+@@ -213,36 +216,24 @@
+         }
+     } restore{pipe, regular, priority};
+
+-    const bool capture = suite == "capture" || (suite == "q8" && std::getenv("PARAKETTO_CAPTURE_FIRST"));
+-    std::ofstream timing;
+-    if (suite == "windows" || suite == "pipeline" || capture) {
+-        timing.exceptions(std::ios::badbit | std::ios::failbit);
+-        timing.open(std::string(argv[4]) + ".windows.csv");
+-        timing << "round,mode,window,start_s,end_s,encoder_s,decoder_s\n";
+-    }
+-    unsigned first = 0, length = 0;
+-    if (capture) {
+-        const char* value = std::getenv("PARAKETTO_CAPTURE_FIRST");
+-        length = std::min(4u, windows);
+-        first = std::max(1u, windows - length);
+-        if (value) {
+-            std::string input(value);
+-            size_t consumed = 0;
+-            auto parsed = std::stoul(input, &consumed);
+-            if (consumed != input.size() || parsed == 0 || parsed > windows)
+-                throw std::invalid_argument("invalid first capture window");
+-            first = static_cast<unsigned>(parsed);
+-        }
+-    }
+-    for (int pass = 0; pass < (capture ? 1 : 4); ++pass) {
++    // Build the graphs for actual tail row counts, then check every decision before timing.
++    pipe.stream = pipe.cuda_model.stream = priority;
++    for (int width = 2; width <= max_width; ++width) {
++        if (std::none_of(modes.begin(),modes.end(),[&](const Mode& m){return m.width==width;})) continue;
++        groups.width = width;
++        auto trial = transcribe();
++        if (groups.trace != ref_trace || trial != ref_asr)
++            throw std::runtime_error("decoder warmup parity failed for width " + std::to_string(width));
++    }
++    for (int pass = 0; pass < 4; ++pass) {
+         for (size_t i = 0; i < modes.size(); ++i) {
+             const size_t order = pass % 2 ? modes.size() - i - 1 : i;
+             const auto& mode = modes[(order + pass / 2) % modes.size()];
+             pipe.cuda_model.use_step_graph = mode.graph;
+             pipe.stream = pipe.cuda_model.stream = mode.priority ? priority : regular;
++            groups.width = mode.width;
+             phase_reset(mode.mask);
+             if (mode.decoder_limit >= 0) limit_decoder_windows(mode.decoder_limit);
+-            if (timing.is_open() && mode.joint) record_windows(windows, first, length);
+             auto start = Clock::now();
+             std::future<std::vector<Turn>> worker;
+             double diar_s = 0;
+@@ -260,14 +251,6 @@
+             double join_s = elapsed(join_start);
+             double total = elapsed(start);
+
+-            if (timing.is_open() && mode.joint) {
+-                unsigned index = 0;
+-                for (const auto& w : take_window_timings()) {
+-                    auto offset = [&](auto t) { return std::chrono::duration<double>(t - start).count(); };
+-                    timing << pass << ',' << mode.name << ',' << ++index << ',' << offset(w.start)
+-                           << ',' << offset(w.end) << ',' << w.encoder_s << ',' << w.decoder_s << '\n';
+-                }
+-            }
+             auto stats = phase_stats();
+             unsigned count = 0;
+             for (int j = 0; j < nphases; ++j) {
+@@ -276,6 +259,9 @@
+                     throw std::runtime_error("diarizer started outside the selected phase");
+             }
+             if (count != (mode.joint ? windows : 0)) throw std::runtime_error("missing diarization windows");
++            bool same_trace = groups.trace == ref_trace;
++            int decisions = 0;
++            for (const auto& row : groups.trace) decisions += row.size();
+             bool same_asr = transcript == ref_asr;
+             bool same_diar = !mode.joint || turns == ref_diar;
+             bool same_tags = !mode.joint || tags == ref_tags;
+@@ -284,8 +270,24 @@
+                 << stats.boundary_wait_s << ',' << total - asr_s << ',' << count << ',' << stats.starts[mel]
+                 << ',' << stats.starts[enc] << ',' << stats.starts[dec] << ',' << stats.starts[drained]
+                 << ',' << turns.size() << ',' << same_asr << ',' << same_diar << ',' << same_tags
+-                << ',' << join_s << std::endl;
+-            if (!same_asr || !same_diar || !same_tags) throw std::runtime_error("outputs differ from reference");
++                << ',' << join_s << ',' << mode.width << ',' << chunks << ',' << groups.iterations
++                << ',' << decisions << ',' << first_chunk_s << ',' << same_trace << std::endl;
++            if (!same_trace || !same_asr || !same_diar || !same_tags) throw std::runtime_error("outputs differ from reference");
++        }
++    }
++    if (pace) {
++        std::ofstream standalone;
++        standalone.exceptions(std::ios::badbit | std::ios::failbit);
++        standalone.open(std::string(argv[4]) + ".diar.csv");
++        standalone << "round,seconds,windows,turns_same\n";
++        for (int pass = 0; pass < 4; ++pass) {
++            phase_reset(0);
++            auto begin = Clock::now();
++            auto turns = diarize(256,true);
++            auto seconds = elapsed(begin);
++            if (turns != ref_diar || phase_stats().starts[other] != windows)
++                throw std::runtime_error("standalone diarizer differs from serial reference");
++            standalone << pass << ',' << seconds << ',' << windows << ",1\n";
+         }
+     }
+     std::cerr << "Reference: " << ref_tags.size() << " words, " << ref_diar.size()

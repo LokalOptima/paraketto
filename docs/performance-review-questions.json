@@ -169,5 +169,6 @@
   "Have you verified that clients polling transcription status treat a null publication as pending even when the session's complete flag is already true?",
   "Have you verified that background file-import clients use a service endpoint isolated from the desktop's active recording session?",
   "Have you verified that offline audio backlogs bypass fixed sleeps intended for live-capture polling?",
-  "Have you committed the completed, validated implementation with its required new source files, build changes, tests and documentation, and checked that no intended file remains untracked?"
+  "Have you committed the completed, validated implementation with its required new source files, build changes, tests and documentation, and checked that no intended file remains untracked?",
+  "Have you swept decoder batch widths within a single CUTLASS output tile and measured time to the speaker-labeled transcript at each width?"
 ]

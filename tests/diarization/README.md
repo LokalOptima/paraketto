@@ -22,6 +22,10 @@ The runner accepts WAVs supported by the engine. A preconverted mono WAV gives t
 
 The matched, phase and graph comparisons warm both models and run four interleaved repetitions per configuration. Nemotron uses the stateful `v3-offline` preset. The CPU frontend uses eight workers in measured runs. The runner compares every transcript, timestamp record, speaker turn and word assignment with serial inference using the conventional decoder and the original single-worker frontend. Every joint run must execute the same number of Nemotron windows as the reference. The CSV's total includes the final word-to-speaker join. Loading weights, decoding the input file and writing the CSV are outside the timer.
 
+## Batching independent Paraketto chunks
+
+The cross-chunk experiment compares scalar decoding with groups of up to 52 chunks on the full meeting, including time to the first chunk. [Benchmark and reproduction](chunks/README.md) · [Decision record and next experiments](../../docs/diarization-optimization-review.md)
+
 ## Tuning the Nemotron CUDA projections
 
 The optional Q8 module changes how the diarizer computes and reduces each matrix product. The joint benchmark also tests how many Nemotron windows can start during ASR decoding. The kernel comparison checks outputs against the original SDK across processes. [Kernel variants, measurements and reproduction](q8/README.md)
