@@ -90,6 +90,14 @@ TensorRT, FP8, no-CUDA, S1 and Linux service variants have matching
 
 The TDT decoder supplies word timestamps on the original recording timeline. Forced alignment and the clickable playback client are available on `codex/word-timestamps`.
 
+### Fast file transcription
+
+```bash
+./paraketto.cuda --model ultra meeting.wav > meeting.txt
+```
+
+The CLI chooses the decoder for each file. Recordings up to and including 120 seconds use one chunk. Longer recordings split near quiet points and decode in groups of up to 52 chunks. The command writes the transcript to stdout and timing to stderr.
+
 ### Speaker-labeled meeting transcripts
 
 Run Paraketto and the native Nemotron 3 Diarization model together on the same GPU. Supply the v3-offline Q8_0 GGUF and one or more WAV files. Each input produces one JSON object on stdout. FP16 projections are the offline default. Add `--diarization-precision q8` to use the arithmetic closest to the released SDK. Both paths load the same checkpoint. [Tested checkpoint and checksum](tests/diarization/README.md#reproduce-the-comparison)
@@ -329,7 +337,7 @@ try {
 
 #### Choosing the offline decoder
 
-At 16 kHz, recordings of **120 seconds or less** go directly through the single-chunk decoder. Longer recordings split at low-energy points near 100 seconds per chunk. The plain file CLI and HTTP server decode those chunks one at a time. `--diarize` and `transcribe_meeting` automatically decode groups of up to 52 chunks, including a smaller final group. The encoder processes each chunk in order. Progress callbacks for batched decoding arrive when the group finishes.
+At 16 kHz, recordings of **120 seconds or less** go directly through the single-chunk decoder. Longer recordings split at low-energy points near 100 seconds per chunk. The file CLI, with or without `--diarize`, and the library’s `transcribe_meeting` automatically decode groups of up to 52 chunks, including a smaller final group. The HTTP server and a default C++ `Pipeline` decode one chunk at a time. The encoder processes each chunk in order. Progress callbacks for batched decoding arrive when the group finishes.
 
 For **batched transcription alone**, configure an initialized C++ `Pipeline` with the settings used for the 2.029-second Ultra run. The same call accepts a short clip or a long recording.
 

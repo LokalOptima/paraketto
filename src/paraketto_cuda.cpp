@@ -46,7 +46,7 @@ static int run(int argc, char** argv) {
             "Speech-to-text using Paraketto (CUDA/cuBLAS backend).\n"
             "Accepts 16/24/44.1/48 kHz mono or stereo WAV files (int16 or float32).\n"
             "24/44.1/48 kHz conversion selects CPU or CUDA by duration; both match FFmpeg.\n"
-            "Long files (>120s) are automatically chunked at silence boundaries.\n"
+            "Files over 120s split near silence and use batched decoding automatically.\n"
             "V2/V3 weights download on first run; Ultra weights need one-time conversion.\n"
             "\n"
             "Options:\n"
@@ -209,6 +209,8 @@ static int run(int argc, char** argv) {
 
     Pipeline pipeline;
     pipeline.init(std::move(prefetched));
+    // Pipeline::transcribe bypasses the batch workspace for single-chunk files.
+    if (!server_mode) pipeline.batch.width = MeetingOptions{}.decoder_batch_width;
     std::unique_ptr<Diarizer> diarizer;
     if (!diarizer_path.empty()) diarizer = std::make_unique<Diarizer>(diarizer_path,diarization_options);
     auto t_init_done = clk::now();

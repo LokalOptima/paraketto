@@ -3390,3 +3390,7 @@ The full-window benchmark resolved CUDA to 12.9, while the production build and 
 ## 2026-12-06 — Document offline decoder selection
 
 Documented the 120-second single-chunk cutoff, the plain CLI and meeting defaults, and the C++ settings used for fast transcription without speaker inference. [Decoder usage](README.md#choosing-the-offline-decoder)
+
+## 2026-12-06 — Select the file decoder automatically
+
+The ordinary file CLI now enables the existing offline decoder batch limit of 52. A real 120-second clip used the original single-chunk path, and one additional sample selected the two-row decoder in the GPU trace. Transcripts matched the previous executable byte-for-byte on V2, V3 and Ultra on both CUTLASS and cuBLAS, including a large recording followed by a short clip in the same process. On the 87-minute stereo WAV, plain Ultra took 2.023 s inference and 2.625 s from process start to exit. [Paired CLI trials](tests/diarization/results/automatic-file-cli.csv)
