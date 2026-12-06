@@ -2,6 +2,7 @@
 #pragma once
 
 #include "common.h"
+#include "timestamps.h"
 #include "kernels.h"
 #include <vector>
 
@@ -318,7 +319,7 @@ struct MelSpec {
     // Writes normalized, transposed [128, n_valid] float32 to d_mel_out (GPU).
     void compute(const float* audio, int num_samples,
                  float* d_mel_out, int& n_frames, int& n_valid,
-                 cudaStream_t stream) {
+                 cudaStream_t stream, MelSourceMap* source_map = nullptr) {
         if (num_samples <= 0) { n_frames = 0; n_valid = 0; return; }
 
         if ((int)preemph_buf.size() < num_samples)
@@ -370,6 +371,8 @@ struct MelSpec {
             for (int i = 1; i < num_samples; i++)
                 preemph_buf[i] = audio[i] - PREEMPH * audio[i - 1];
         }
+
+        if (source_map) source_map->assign(num_samples,trims);
 
         int pad = N_FFT / 2;
         int padded_len = num_samples + 2 * pad;

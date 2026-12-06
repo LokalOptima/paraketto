@@ -82,7 +82,7 @@ weights-export: scripts/export_weights.py
 src/kernels.o: src/kernels.cu src/kernels.h src/common.h
 	$(NVCC) $(NVFLAGS) -arch=$(ARCH) -c $< -o $@
 
-SHARED_HEADERS = src/paraketto.h src/model_selection.h src/common.h src/wav.h src/audio_resample.h src/mel.h src/vocab.h src/server.h src/web_ui.h src/gpu_status.h
+SHARED_HEADERS = src/paraketto.h src/model_selection.h src/common.h src/wav.h src/audio_resample.h src/mel.h src/timestamps.h src/vocab.h src/server.h src/web_ui.h src/gpu_status.h
 
 # Shared CUDA backend flags
 CUDA_CXXFLAGS = -std=c++17 -O3 -march=native -flto=auto -Wno-deprecated-declarations -I$(CUDA_HOME)/include -Ithird_party -Isrc
@@ -190,3 +190,11 @@ bench-audio-dispatch: scratch/bench_audio_dispatch
 scratch/bench_audio_dispatch: tests/bench_audio_dispatch.cpp src/audio_resample.h src/common.h src/audio_resample.o $(AUDIO_GPU)
 	mkdir -p scratch
 	$(CXX) $(CUDA_CXXFLAGS) $(AUDIO_CFLAGS) $< src/audio_resample.o $(AUDIO_GPU) $(CUDA_LDFLAGS) $(AUDIO_LIBS) -o $@
+
+.PHONY: test-timestamps
+test-timestamps: scratch/test_timestamps
+	./scratch/test_timestamps
+
+scratch/test_timestamps: tests/test_timestamps.cpp src/timestamps.h
+	@mkdir -p $(@D)
+	$(CXX) -std=c++17 -O2 -Isrc $< -o $@

@@ -111,16 +111,19 @@ struct Pipeline {
 
     double last_mel_ms = 0, last_enc_ms = 0, last_dec_ms = 0;
 
+    TimestampDiagnostics last_timestamps;
+
     using ChunkCallback = std::function<void(int, int)>;
 
     // Throws paraketto::Error when a CUDA call fails. The Pipeline stays safe
     // to destroy, and to use again if the failure was a passing one such as a
     // full GPU (Error::cuda == cudaErrorMemoryAllocation).
     std::string transcribe(const float* samples, int num_samples,
-                           ChunkCallback on_chunk = nullptr) {
+                           ChunkCallback on_chunk = nullptr, bool timestamp_diagnostics = false) {
+        last_timestamps.reset(timestamp_diagnostics,num_samples);
         const int max_chunk_samples = MAX_MEL_FRAMES * HOP;
         if (num_samples <= max_chunk_samples)
-            return transcribe_single(samples, num_samples);
+            return transcribe_single(samples, num_samples, 0);
 
         auto splits = find_silence_splits(samples, num_samples);
 
@@ -134,7 +137,7 @@ struct Pipeline {
             int len = end - pos;
             if (len <= 0) { pos = end; continue; }
 
-            std::string chunk_text = transcribe_single(samples + pos, len);
+            std::string chunk_text = transcribe_single(samples + pos, len, pos);
             mel_ms += last_mel_ms;
             enc_ms += last_enc_ms;
             dec_ms += last_dec_ms;
@@ -195,13 +198,15 @@ private:
         return splits;
     }
 
-    std::string transcribe_single(const float* samples, int num_samples) {
+    std::string transcribe_single(const float* samples, int num_samples, int source_offset) {
+        last_mel_ms = last_enc_ms = last_dec_ms = 0;
         if (num_samples < HOP * 10) return "";
 
         auto t_start = std::chrono::high_resolution_clock::now();
 
         int n_frames, n_valid;
-        mel.compute(samples, num_samples, cuda_model.mel_fp32, n_frames, n_valid, stream);
+        MelSourceMap source_map;
+        mel.compute(samples, num_samples, cuda_model.mel_fp32, n_frames, n_valid, stream, last_timestamps.enabled ? &source_map : nullptr);
         CUDA_CHECK(cudaStreamSynchronize(stream));
         auto t_mel = std::chrono::high_resolution_clock::now();
 
@@ -209,7 +214,10 @@ private:
         CUDA_CHECK(cudaStreamSynchronize(stream));
         auto t_enc = std::chrono::high_resolution_clock::now();
 
-        auto text = decode(T);
+        int chunk = int(last_timestamps.chunks.size());
+        if (last_timestamps.enabled)
+            last_timestamps.chunks.push_back({chunk,T,source_offset,int64_t(source_offset)+num_samples,std::move(source_map)});
+        auto text = decode(T,chunk);
         auto t_dec = std::chrono::high_resolution_clock::now();
 
         last_mel_ms = std::chrono::duration<double, std::milli>(t_mel - t_start).count();
@@ -218,12 +226,13 @@ private:
         return text;
     }
 
-    std::string decode(int enc_len) {
+    std::string decode(int enc_len, int chunk) {
         cuda_model.decoder_reset();
 
         const int blank_id = weights.config.blank_id;
         const int n_vocab  = weights.config.n_vocab;
         const int d_output = weights.config.d_output;
+        const char* const* vocab = (weights.config.version == 3) ? VOCAB_V3 : VOCAB_V2;
 
         std::vector<int> tokens;
         int last_token = blank_id;
@@ -251,11 +260,13 @@ private:
                 emitted++;
             }
 
+            int frame = t;
             if (step > 0) { t += step; emitted = 0; }
             else if (token == blank_id || emitted >= 2) { t++; emitted = 0; }
+            if (last_timestamps.enabled && token != blank_id)
+                last_timestamps.token(token,vocab[token],chunk,frame,step,t-frame);
         }
 
-        const char* const* vocab = (weights.config.version == 3) ? VOCAB_V3 : VOCAB_V2;
         return detokenize(tokens, vocab, weights.config.n_vocab);
     }
 };
