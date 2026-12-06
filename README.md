@@ -7,7 +7,7 @@
 Speech-to-text inference for NVIDIA's [Parakeet TDT 0.6B](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v2), written in C++ with custom CUDA kernels. No frameworks, no Python at runtime.
 
 - **V2**, **V3** and **Ultra** — select architecture and weights with `--model v2|v3|ultra`
-- Batch 1, up to approximately 1400x real-time in the recorded V2 benchmarks below
+- **1,993× realtime end to end** for an 87-minute meeting with Ultra on an RTX 5070 Ti. [File benchmark](#fast-file-transcription)
 - Custom CUDA/CUTLASS inference; FFmpeg-equivalent CPU/GPU conversion for 24/44.1/48 kHz audio
 - Long audio support — files >120s auto-split at silence boundaries
 - Low VRAM: approximately 1.8 GB
@@ -19,6 +19,27 @@ WAV (16/24/44.1/48 kHz mono/stereo) → 16 kHz mono → mel spectrogram → conf
 ```
 
 ## Performance
+
+### Fast file transcription
+
+```bash
+./paraketto.cuda --model ultra meeting.wav > meeting.txt
+```
+
+The CLI chooses the decoder for each file. Recordings up to and including 120 seconds use one chunk. Longer recordings split near quiet points and decode in groups of up to 52 chunks. The command writes the transcript to stdout and timing to stderr.
+
+On an RTX 5070 Ti, Paraketto Ultra (CUTLASS FP16) transcribed **87 min 11.5 s** of 48 kHz stereo audio in **2.625 s end to end**. RTFx is the audio duration divided by elapsed time.
+
+| File decoder | Inference (RTFx) | Full command (RTFx) |
+|---|---:|---:|
+| Previous, one chunk at a time | 3.113 s (1,681×) | 3.735 s (1,401×) |
+| Current, automatic batching | 2.023 s (2,586×) | 2.625 s (1,993×) |
+
+Timings are medians of four fresh CLI runs per decoder, with alternating run order and a warm filesystem cache. Full-command time includes model loading, audio conversion and writing the transcript. All eight runs produced byte-identical text. [Per-run timings](tests/diarization/results/automatic-file-cli.csv)
+
+With FP16 speaker diarization enabled, the same meeting took **3.346 s end to end (1,564× realtime)** in a separate three-run CLI benchmark. [Speaker-labeled meeting benchmarks](tests/diarization/joint/README.md#results-on-the-rtx-5070-ti)
+
+### V2 benchmarks at batch size 1
 
 Recorded V2 results on RTX 5070 Ti, batch size 1. Two FP16 GEMM backends: **CUTLASS** (`libcudart.so`, no cuBLAS dependency) and **cuBLAS** (requires `libcublas.so`). Audio conversion also links `libswresample` and `libavutil`. FFT, mel filterbank, LayerNorm, convolutions, SiLU, GLU, LSTM, and greedy decoding run on custom CUDA kernels in both backends. The separate Ultra comparison below uses different weights.
 
@@ -89,14 +110,6 @@ TensorRT, FP8, no-CUDA, S1 and Linux service variants have matching
 `archive/2026-11-13/*` tags rather than maintained branches.
 
 The TDT decoder supplies word timestamps on the original recording timeline. Forced alignment and the clickable playback client are available on `codex/word-timestamps`.
-
-### Fast file transcription
-
-```bash
-./paraketto.cuda --model ultra meeting.wav > meeting.txt
-```
-
-The CLI chooses the decoder for each file. Recordings up to and including 120 seconds use one chunk. Longer recordings split near quiet points and decode in groups of up to 52 chunks. The command writes the transcript to stdout and timing to stderr.
 
 ### Speaker-labeled meeting transcripts
 
