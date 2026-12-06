@@ -19,6 +19,7 @@
 
 #include <chrono>
 #include <functional>
+#include <future>
 #include <string>
 #include <vector>
 
@@ -115,6 +116,7 @@ struct Pipeline {
     void (*on_phase)(Phase) = nullptr;
     TimestampDiagnostics last_timestamps;
 
+    bool prepare_next_chunk = true;
     using ChunkCallback = std::function<void(int, int)>;
 
     // Throws paraketto::Error when a CUDA call fails. The Pipeline stays safe
@@ -132,6 +134,7 @@ struct Pipeline {
         std::string result;
         double mel_ms = 0, enc_ms = 0, dec_ms = 0;
         int pos = 0;
+        std::future<PreparedChunk> pending;
         int n_chunks = (int)splits.size() + 1;
 
         for (int i = 0; i < n_chunks; i++) {
@@ -139,7 +142,9 @@ struct Pipeline {
             int len = end - pos;
             if (len <= 0) { pos = end; continue; }
 
-            std::string chunk_text = transcribe_single(samples + pos, len, pos);
+            int next_end = i + 1 < int(splits.size()) ? splits[i+1] : num_samples;
+            std::string chunk_text = transcribe_single(samples + pos, len, pos,
+                prepare_next_chunk ? &pending : nullptr, next_end - end);
             mel_ms += last_mel_ms;
             enc_ms += last_enc_ms;
             dec_ms += last_dec_ms;
@@ -200,28 +205,49 @@ private:
         return splits;
     }
 
-    std::string transcribe_single(const float* samples, int num_samples, int source_offset) {
+    struct PreparedChunk {
+        int frames = 0, valid = 0;
+        MelSourceMap source_map;
+    };
+
+    PreparedChunk prepare_audio(const float* samples, int count, bool timestamps) {
+        PreparedChunk chunk;
+        mel.prepare(samples, count, chunk.frames, chunk.valid,
+                    timestamps ? &chunk.source_map : nullptr);
+        return chunk;
+    }
+
+    std::string transcribe_single(const float* samples, int num_samples, int source_offset,
+                                  std::future<PreparedChunk>* pending = nullptr, int next_count = 0) {
         last_mel_ms = last_enc_ms = last_dec_ms = 0;
         if (num_samples < HOP * 10) return "";
 
         auto t_start = std::chrono::high_resolution_clock::now();
-
-        int n_frames, n_valid;
-        MelSourceMap source_map;
         if (on_phase) on_phase(Phase::preprocessing);
-        mel.compute(samples, num_samples, cuda_model.mel_fp32, n_frames, n_valid, stream, last_timestamps.enabled ? &source_map : nullptr);
+        bool timestamps = last_timestamps.enabled;
+        PreparedChunk prepared = pending && pending->valid()
+            ? pending->get() : prepare_audio(samples, num_samples, timestamps);
+        mel.upload(cuda_model.mel_fp32, prepared.frames, prepared.valid, stream);
         CUDA_CHECK(cudaStreamSynchronize(stream));
         auto t_mel = std::chrono::high_resolution_clock::now();
 
+        // The current upload has consumed the host frame buffer. The CPU may
+        // now refill it while this stream encodes and decodes the current chunk.
+        if (pending && next_count >= HOP * 10) {
+            *pending = std::async(std::launch::async,
+                [this, next = samples + num_samples, next_count, timestamps] {
+                    return prepare_audio(next, next_count, timestamps);
+                });
+        }
         if (on_phase) on_phase(Phase::encoding);
-        int T = cuda_model.encode_gpu(n_valid);
+        int T = cuda_model.encode_gpu(prepared.valid);
         CUDA_CHECK(cudaStreamSynchronize(stream));
         auto t_enc = std::chrono::high_resolution_clock::now();
 
         if (on_phase) on_phase(Phase::decoding);
         int chunk = int(last_timestamps.chunks.size());
         if (last_timestamps.enabled)
-            last_timestamps.chunks.push_back({chunk,T,source_offset,int64_t(source_offset)+num_samples,std::move(source_map)});
+            last_timestamps.chunks.push_back({chunk,T,source_offset,int64_t(source_offset)+num_samples,std::move(prepared.source_map)});
         auto text = decode(T,chunk);
         if (on_phase) on_phase(Phase::idle);
         auto t_dec = std::chrono::high_resolution_clock::now();

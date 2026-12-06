@@ -8,15 +8,15 @@
  #include "conformer.h"      // CudaModel, Weights, model constants
  #include "common.h"      // CUDA_CHECK, mel constants
  #include "wav.h"         // read_wav, WavData
-@@ -113,6 +114,7 @@
+@@ -114,6 +115,7 @@
 
      enum class Phase { preprocessing, encoding, decoding, idle };
      void (*on_phase)(Phase) = nullptr;
 +    BatchDecoder* batch = nullptr;
      TimestampDiagnostics last_timestamps;
 
-     using ChunkCallback = std::function<void(int, int)>;
-@@ -122,6 +124,7 @@
+     bool prepare_next_chunk = true;
+@@ -124,6 +126,7 @@
      // full GPU (Error::cuda == cudaErrorMemoryAllocation).
      std::string transcribe(const float* samples, int num_samples,
                             ChunkCallback on_chunk = nullptr, bool timestamp_diagnostics = false) {
@@ -24,7 +24,7 @@
          last_timestamps.reset(timestamp_diagnostics,num_samples);
          const int max_chunk_samples = MAX_MEL_FRAMES * HOP;
          if (num_samples <= max_chunk_samples)
-@@ -240,6 +243,8 @@
+@@ -266,6 +269,8 @@
          const int d_output = weights.config.d_output;
          const char* const* vocab = (weights.config.version == 3) ? VOCAB_V3 : VOCAB_V2;
 
@@ -33,7 +33,7 @@
          std::vector<int> tokens;
          int last_token = blank_id;
          int t = 0, emitted = 0;
-@@ -247,6 +252,7 @@
+@@ -273,6 +278,7 @@
          int argmax_host[2];
 
          while (t < enc_len) {
@@ -41,7 +41,7 @@
              if (cuda_model.use_step_graph) {
                  const int* result = cuda_model.replay_step(t, last_token);
                  argmax_host[0] = result[0];
-@@ -275,6 +281,7 @@
+@@ -301,6 +307,7 @@
              int frame = t;
              if (step > 0) { t += step; emitted = 0; }
              else if (token == blank_id || emitted >= 2) { t++; emitted = 0; }
@@ -118,7 +118,7 @@
      unsigned push_seconds = 0;
      bool ahead = false;
      int decoder_limit = -1;
-@@ -86,45 +87,25 @@
+@@ -86,46 +87,26 @@
 
  static int benchmark(char** argv, std::string suite) {
      std::vector<Mode> modes;
@@ -172,12 +172,13 @@
          << std::endl;
      auto wav = paraketto::read_wav(argv[1]);
      Pipeline pipe;
+     pipe.prepare_next_chunk = false;
 +    paraketto::BatchDecoder batch(method);
 +    pipe.batch = &batch;
      pipe.init(paraketto::Weights::prefetch(argv[2]));
      pipe.on_phase = record_phase;
      nemo_speech_diar_model_config cfg{};
-@@ -178,7 +159,9 @@
+@@ -179,7 +160,9 @@
      };
 
      phase_reset(0);
@@ -187,7 +188,7 @@
      diar_frontend_workers(1);
      const auto ref_diar = diarize();
      const auto ref_tags = label_words(pipe.last_timestamps, ref_diar);
-@@ -234,12 +217,20 @@
+@@ -235,12 +218,20 @@
              first = static_cast<unsigned>(parsed);
          }
      }
@@ -209,7 +210,7 @@
              phase_reset(mode.mask);
              if (mode.decoder_limit >= 0) limit_decoder_windows(mode.decoder_limit);
              if (timing.is_open() && mode.joint) record_windows(windows, first, length);
-@@ -276,6 +267,7 @@
+@@ -277,6 +268,7 @@
                      throw std::runtime_error("diarizer started outside the selected phase");
              }
              if (count != (mode.joint ? windows : 0)) throw std::runtime_error("missing diarization windows");
@@ -217,7 +218,7 @@
              bool same_asr = transcript == ref_asr;
              bool same_diar = !mode.joint || turns == ref_diar;
              bool same_tags = !mode.joint || tags == ref_tags;
-@@ -284,7 +276,7 @@
+@@ -285,7 +277,7 @@
                  << stats.boundary_wait_s << ',' << total - asr_s << ',' << count << ',' << stats.starts[mel]
                  << ',' << stats.starts[enc] << ',' << stats.starts[dec] << ',' << stats.starts[drained]
                  << ',' << turns.size() << ',' << same_asr << ',' << same_diar << ',' << same_tags

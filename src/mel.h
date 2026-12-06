@@ -312,14 +312,10 @@ struct MelSpec {
         }
     }
 
-    // Compute mel spectrogram entirely on GPU.
-    // Fuses preemphasis with per-window energy detection to trim long silent runs
-    // (>=3s) that corrupt mel normalization statistics. Skips trimmed frames during
-    // windowing — no intermediate buffer, single pass over audio data.
-    // Writes normalized, transposed [128, n_valid] float32 to d_mel_out (GPU).
-    void compute(const float* audio, int num_samples,
-                 float* d_mel_out, int& n_frames, int& n_valid,
-                 cudaStream_t stream, MelSourceMap* source_map = nullptr) {
+    // Build windowed FFT frames on the CPU. Once the upload finishes, these
+    // host buffers can prepare the next chunk alongside GPU encoding.
+    void prepare(const float* audio, int num_samples, int& n_frames, int& n_valid,
+                 MelSourceMap* source_map = nullptr) {
         if (num_samples <= 0) { n_frames = 0; n_valid = 0; return; }
 
         if ((int)preemph_buf.size() < num_samples)
@@ -413,12 +409,23 @@ struct MelSpec {
                 window_frame(f, frames_buf.data() + (size_t)out_f++ * N_FFT);
         }
 
+    }
+
+    void upload(float* d_mel_out, int n_frames, int n_valid, cudaStream_t stream) {
+        if (!n_frames) return;
         ensure_buffers(n_frames);
         CUDA_CHECK(cudaMemcpyAsync(d_frames, frames_buf.data(),
                                     (size_t)n_frames * N_FFT * sizeof(float),
                                     cudaMemcpyHostToDevice, stream));
         fft512_mel_log(d_frames, d_mel, n_frames, stream);
         mel_normalize(d_mel, d_mel_out, n_frames, n_valid, stream);
+    }
+
+    void compute(const float* audio, int num_samples, float* d_mel_out,
+                 int& n_frames, int& n_valid, cudaStream_t stream,
+                 MelSourceMap* source_map = nullptr) {
+        prepare(audio, num_samples, n_frames, n_valid, source_map);
+        upload(d_mel_out, n_frames, n_valid, stream);
     }
 };
 

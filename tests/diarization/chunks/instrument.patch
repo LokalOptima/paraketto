@@ -57,7 +57,7 @@
  #include "conformer.h"      // CudaModel, Weights, model constants
  #include "common.h"      // CUDA_CHECK, mel constants
  #include "wav.h"         // read_wav, WavData
-@@ -79,6 +80,8 @@
+@@ -80,6 +81,8 @@
      Pipeline(const Pipeline&) = delete;
      Pipeline& operator=(const Pipeline&) = delete;
 
@@ -66,7 +66,7 @@
      Weights weights;
      CudaModel cuda_model;
      MelSpec mel;
-@@ -122,6 +125,8 @@
+@@ -124,6 +127,8 @@
      // full GPU (Error::cuda == cudaErrorMemoryAllocation).
      std::string transcribe(const float* samples, int num_samples,
                             ChunkCallback on_chunk = nullptr, bool timestamp_diagnostics = false) {
@@ -75,8 +75,8 @@
          last_timestamps.reset(timestamp_diagnostics,num_samples);
          const int max_chunk_samples = MAX_MEL_FRAMES * HOP;
          if (num_samples <= max_chunk_samples)
-@@ -134,7 +139,10 @@
-         int pos = 0;
+@@ -137,7 +142,10 @@
+         std::future<PreparedChunk> pending;
          int n_chunks = (int)splits.size() + 1;
 
 +        batch.collecting = batch.width > 1;
@@ -86,7 +86,7 @@
              int end = (i < (int)splits.size()) ? splits[i] : num_samples;
              int len = end - pos;
              if (len <= 0) { pos = end; continue; }
-@@ -144,11 +152,21 @@
+@@ -149,11 +157,21 @@
              enc_ms += last_enc_ms;
              dec_ms += last_dec_ms;
 
@@ -109,7 +109,7 @@
              pos = end;
          }
 
-@@ -218,11 +236,13 @@
+@@ -244,11 +262,13 @@
          CUDA_CHECK(cudaStreamSynchronize(stream));
          auto t_enc = std::chrono::high_resolution_clock::now();
 
@@ -118,7 +118,7 @@
 +        if (on_phase && !batch.collecting) on_phase(Phase::decoding);
 +        int chunk = last_timestamps.enabled ? int(last_timestamps.chunks.size()) : source_chunk;
          if (last_timestamps.enabled)
-             last_timestamps.chunks.push_back({chunk,T,source_offset,int64_t(source_offset)+num_samples,std::move(source_map)});
+             last_timestamps.chunks.push_back({chunk,T,source_offset,int64_t(source_offset)+num_samples,std::move(prepared.source_map)});
 -        auto text = decode(T,chunk);
 +        std::string text;
 +        if (batch.collecting) batch.retain(cuda_model,T,chunk);
@@ -126,7 +126,7 @@
          if (on_phase) on_phase(Phase::idle);
          auto t_dec = std::chrono::high_resolution_clock::now();
 
-@@ -275,6 +295,8 @@
+@@ -301,6 +321,8 @@
              int frame = t;
              if (step > 0) { t += step; emitted = 0; }
              else if (token == blank_id || emitted >= 2) { t++; emitted = 0; }
@@ -145,7 +145,7 @@
 
  #include <future>
 
-@@ -62,12 +63,13 @@
+@@ -62,12 +63,14 @@
      return masks;
  }
  struct Mode {
@@ -157,10 +157,11 @@
      bool ahead = false;
      int decoder_limit = -1;
 +    int width = 1;
++    bool prepare_next = false;
  };
 
  using Pipeline = paraketto::Pipeline;
-@@ -86,46 +88,25 @@
+@@ -86,47 +89,27 @@
 
  static int benchmark(char** argv, std::string suite) {
      std::vector<Mode> modes;
@@ -195,13 +196,15 @@
 -                 {"decoder2", true, true, true, 0, 256, true, 2}};
 -    } else {
 -        throw std::invalid_argument("unknown benchmark suite");
++    const bool ahead = suite == "mel-ahead" || suite == "mel-ahead-confirm";
 +    const bool narrow = suite == "narrow" || suite == "narrow-confirm";
-+    const bool confirm = suite == "confirm" || suite == "narrow-confirm";
++    const bool confirm = suite == "confirm" || suite == "narrow-confirm" || suite == "mel-ahead-confirm";
 +    const bool pace = suite.rfind("pace-",0) == 0;
-+    if (suite != "sweep" && !narrow && !confirm && !pace && suite != "gemm")
++    if (suite != "sweep" && !ahead && !narrow && !confirm && !pace && suite != "gemm")
 +        throw std::invalid_argument("use sweep, confirm, narrow, narrow-confirm, pace-WIDTH or gemm");
 +    auto wav = paraketto::read_wav(argv[1]);
 +    Pipeline pipe;
++    pipe.prepare_next_chunk = false;
 +    auto& groups = pipe.batch;
 +    pipe.init(paraketto::Weights::prefetch(argv[2]));
 +    if (suite == "gemm") {
@@ -217,11 +220,12 @@
          << std::endl;
 -    auto wav = paraketto::read_wav(argv[1]);
 -    Pipeline pipe;
+-    pipe.prepare_next_chunk = false;
 -    pipe.init(paraketto::Weights::prefetch(argv[2]));
      pipe.on_phase = record_phase;
      nemo_speech_diar_model_config cfg{};
      cfg.size = sizeof(cfg);
-@@ -145,11 +126,16 @@
+@@ -146,11 +129,16 @@
      std::unique_ptr<nemo_speech_diar_model, decltype(&nemo_speech_diar_destroy)>
          model(raw_model, nemo_speech_diar_destroy);
 
@@ -239,7 +243,7 @@
          } catch (...) {
              phase_set(drained);
              throw;
-@@ -179,11 +165,41 @@
+@@ -180,11 +168,50 @@
 
      phase_reset(0);
      const auto ref_asr = transcribe();
@@ -251,7 +255,16 @@
 +    auto add = [&](int width, bool joint, int limit, std::string tag) {
 +        modes.push_back({std::move(tag),joint,true,true,0,256,joint,limit,width});
 +    };
-+    if (narrow) {
++    if (ahead) {
++        const int width = std::min(max_width, 2);
++        for (bool prepare_next : {false,true}) {
++            for (bool joint : {false,true}) {
++                std::string tag = joint ? "joint" : "asr";
++                add(width,joint,-1,tag + (prepare_next ? "_ahead" : "_serial"));
++                modes.back().prepare_next = prepare_next;
++            }
++        }
++    } else if (narrow) {
 +        if (max_width < 3) throw std::invalid_argument("narrow sweep requires three chunks");
 +        for (int width : {2,3}) {
 +            add(width,false,-1,"asr");
@@ -283,7 +296,7 @@
      pipe.cuda_model.reuse_prediction_after_blank = true;
      if (transcribe() != ref_asr) throw std::runtime_error("predictor reuse changed ASR");
      diar_frontend_workers(8);
-@@ -191,12 +207,6 @@
+@@ -192,12 +219,6 @@
      if (diarize() != ref_diar) throw std::runtime_error("parallel frontend changed turns");
      const unsigned windows = phase_stats().starts[other];
      if (!windows) throw std::runtime_error("no reference windows; check input and SDK version");
@@ -296,7 +309,7 @@
      pipe.cuda_model.use_step_graph = true;
      if (transcribe() != ref_asr) throw std::runtime_error("graph warmup changed ASR");
 
-@@ -213,36 +223,24 @@
+@@ -214,36 +235,25 @@
          }
      } restore{pipe, regular, priority};
 
@@ -338,13 +351,14 @@
              pipe.cuda_model.use_step_graph = mode.graph;
              pipe.stream = pipe.cuda_model.stream = mode.priority ? priority : regular;
 +            groups.width = mode.width;
++            pipe.prepare_next_chunk = mode.prepare_next;
              phase_reset(mode.mask);
              if (mode.decoder_limit >= 0) limit_decoder_windows(mode.decoder_limit);
 -            if (timing.is_open() && mode.joint) record_windows(windows, first, length);
              auto start = Clock::now();
              std::future<std::vector<Turn>> worker;
              double diar_s = 0;
-@@ -260,14 +258,6 @@
+@@ -261,14 +271,6 @@
              double join_s = elapsed(join_start);
              double total = elapsed(start);
 
@@ -359,7 +373,7 @@
              auto stats = phase_stats();
              unsigned count = 0;
              for (int j = 0; j < nphases; ++j) {
-@@ -276,6 +266,9 @@
+@@ -277,6 +279,9 @@
                      throw std::runtime_error("diarizer started outside the selected phase");
              }
              if (count != (mode.joint ? windows : 0)) throw std::runtime_error("missing diarization windows");
@@ -369,7 +383,7 @@
              bool same_asr = transcript == ref_asr;
              bool same_diar = !mode.joint || turns == ref_diar;
              bool same_tags = !mode.joint || tags == ref_tags;
-@@ -284,8 +277,24 @@
+@@ -285,8 +290,24 @@
                  << stats.boundary_wait_s << ',' << total - asr_s << ',' << count << ',' << stats.starts[mel]
                  << ',' << stats.starts[enc] << ',' << stats.starts[dec] << ',' << stats.starts[drained]
                  << ',' << turns.size() << ',' << same_asr << ',' << same_diar << ',' << same_tags

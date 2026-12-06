@@ -3334,3 +3334,7 @@ Two chunks per batch with unrestricted Nemotron window starts gave the fastest j
 ## 2026-12-06 — Confirming the joint decoder batch size
 
 Two and three chunks per batch gave joined medians of 3.284 and 3.345 s on the 87-minute meeting. A fresh process with reversed starting order gave 3.326 and 3.330 s. Two chunks delivered the first callback about 46 ms earlier in both processes. All 32 trials matched the reference decisions and outputs. We will use two chunks for the joint path. [Paired measurements](tests/diarization/results/cross-chunk-narrow.csv)
+
+## 2026-12-06 — Preparing Paraketto’s next chunk during encoding
+
+The CPU now prepares the next chunk’s silence map and windowed frames after the current chunk finishes its upload. Both stages reuse one host frame buffer and the worker finishes before its result is consumed. In two fresh processes, two-chunk standalone ASR fell from 2.778 s to 2.597 and 2.601 s on the full meeting. Alongside the SDK diarizer, earlier ASR completion made the joined result 64–70 ms slower. Standalone ASR enables lookahead for multi-chunk recordings. The matching SDK joint control keeps serial framing. All 32 transcript, timestamp, decoder and speaker comparisons passed. [Trials](tests/diarization/results/mel-lookahead.csv)

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 if (( $# != 6 )); then
-    echo "Usage: $0 NEMO_SDK WAV ASR_WEIGHTS DIAR_GGUF OUTPUT_CSV sweep|confirm|narrow|narrow-confirm|pace-WIDTH|gemm" >&2
+    echo "Usage: $0 NEMO_SDK WAV ASR_WEIGHTS DIAR_GGUF OUTPUT_CSV sweep|confirm|narrow|narrow-confirm|mel-ahead|mel-ahead-confirm|pace-WIDTH|gemm" >&2
     exit 2
 fi
 root=$(cd "$(dirname "$0")/../../.." && pwd)

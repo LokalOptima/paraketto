@@ -125,6 +125,7 @@ static int benchmark(char** argv, std::string suite) {
         << std::endl;
     auto wav = paraketto::read_wav(argv[1]);
     Pipeline pipe;
+    pipe.prepare_next_chunk = false;
     pipe.init(paraketto::Weights::prefetch(argv[2]));
     pipe.on_phase = record_phase;
     nemo_speech_diar_model_config cfg{};
