@@ -1,0 +1,456 @@
+{
+  "audio_seconds": 600,
+  "audio_chunks": 6,
+  "historical_width2_split_reduction": {
+    "q8": {
+      "gpu": "NVIDIA GeForce RTX 5070 Ti",
+      "nsight_systems": "2025.1.3.140",
+      "diarization_precision": "q8",
+      "asr_batch_width": 2,
+      "diarization_queue_depth": 2,
+      "asr_lookahead": false,
+      "asr_high_priority": true,
+      "diarization_high_priority": false,
+      "output_parity": true,
+      "asr_kernels": 21865,
+      "diarization_kernels": 18583,
+      "asr_graph_node_kernels": 18307,
+      "diarization_graph_node_kernels": 17091,
+      "asr_kernel_union_ms": 301.67,
+      "diarization_kernel_union_ms": 318.451,
+      "simultaneous_kernel_ms": 233.506,
+      "asr_only_kernel_ms": 68.164,
+      "diarization_only_kernel_ms": 84.945,
+      "no_kernel_ms_within_span": 9.875,
+      "gpu_first_to_last_kernel_ms": 396.49,
+      "pct_diarization_active_with_asr": 73.33,
+      "pct_asr_active_with_diarization": 77.4,
+      "instrumented_result_ready_ms": 397.684,
+      "diarization_work": {
+        "all_windows": {
+          "windows": 29,
+          "sum_kernel_ms": 318.492,
+          "stages": {
+            "other_diarization_kernels": {
+              "kernels": 7621,
+              "sum_ms": 92.419
+            },
+            "q8_activation_quantization": {
+              "kernels": 3654,
+              "sum_ms": 34.939
+            },
+            "q8_matrix_product_with_scales_bias": {
+              "kernels": 3654,
+              "sum_ms": 132.641
+            },
+            "q8_separate_split_reduction": {
+              "kernels": 3654,
+              "sum_ms": 58.491
+            }
+          }
+        },
+        "steady_middle_windows": {
+          "mel_frames_per_window": 2128,
+          "head_grid_y": 265,
+          "windows": 27,
+          "sum_kernel_ms": 310.582,
+          "stages": {
+            "other_diarization_kernels": {
+              "kernels": 7101,
+              "sum_ms": 89.662
+            },
+            "q8_activation_quantization": {
+              "kernels": 3402,
+              "sum_ms": 34.228
+            },
+            "q8_matrix_product_with_scales_bias": {
+              "kernels": 3402,
+              "sum_ms": 129.096
+            },
+            "q8_separate_split_reduction": {
+              "kernels": 3402,
+              "sum_ms": 57.596
+            }
+          }
+        }
+      }
+    },
+    "fp16": {
+      "gpu": "NVIDIA GeForce RTX 5070 Ti",
+      "nsight_systems": "2025.1.3.140",
+      "diarization_precision": "fp16",
+      "asr_batch_width": 2,
+      "diarization_queue_depth": 2,
+      "asr_lookahead": false,
+      "asr_high_priority": true,
+      "diarization_high_priority": false,
+      "output_parity": true,
+      "asr_kernels": 21865,
+      "diarization_kernels": 18583,
+      "asr_graph_node_kernels": 18307,
+      "diarization_graph_node_kernels": 17091,
+      "asr_kernel_union_ms": 291.035,
+      "diarization_kernel_union_ms": 211.95,
+      "simultaneous_kernel_ms": 144.537,
+      "asr_only_kernel_ms": 146.497,
+      "diarization_only_kernel_ms": 67.413,
+      "no_kernel_ms_within_span": 27.338,
+      "gpu_first_to_last_kernel_ms": 385.786,
+      "pct_diarization_active_with_asr": 68.19,
+      "pct_asr_active_with_diarization": 49.66,
+      "instrumented_result_ready_ms": 387.103,
+      "diarization_work": {
+        "all_windows": {
+          "windows": 29,
+          "sum_kernel_ms": 211.97,
+          "stages": {
+            "fp16_activation_cast": {
+              "kernels": 3596,
+              "sum_ms": 16.424
+            },
+            "fp16_cutlass_matrix_product": {
+              "kernels": 3596,
+              "sum_ms": 82.104
+            },
+            "fp16_output_cast_and_bias": {
+              "kernels": 3596,
+              "sum_ms": 29.234
+            },
+            "other_diarization_kernels": {
+              "kernels": 7621,
+              "sum_ms": 83.333
+            },
+            "q8_activation_quantization": {
+              "kernels": 58,
+              "sum_ms": 0.262
+            },
+            "q8_matrix_product_with_scales_bias": {
+              "kernels": 58,
+              "sum_ms": 0.48
+            },
+            "q8_separate_split_reduction": {
+              "kernels": 58,
+              "sum_ms": 0.132
+            }
+          }
+        },
+        "steady_middle_windows": {
+          "mel_frames_per_window": 2128,
+          "head_grid_y": 265,
+          "windows": 27,
+          "sum_kernel_ms": 205.823,
+          "stages": {
+            "fp16_activation_cast": {
+              "kernels": 3348,
+              "sum_ms": 15.927
+            },
+            "fp16_cutlass_matrix_product": {
+              "kernels": 3348,
+              "sum_ms": 79.936
+            },
+            "fp16_output_cast_and_bias": {
+              "kernels": 3348,
+              "sum_ms": 28.514
+            },
+            "other_diarization_kernels": {
+              "kernels": 7101,
+              "sum_ms": 80.607
+            },
+            "q8_activation_quantization": {
+              "kernels": 54,
+              "sum_ms": 0.254
+            },
+            "q8_matrix_product_with_scales_bias": {
+              "kernels": 54,
+              "sum_ms": 0.46
+            },
+            "q8_separate_split_reduction": {
+              "kernels": 54,
+              "sum_ms": 0.126
+            }
+          }
+        }
+      }
+    }
+  },
+  "selected_width52_local_reduction": {
+    "profile-diar": {
+      "q8": {
+        "gpu": "NVIDIA GeForce RTX 5070 Ti",
+        "nsight_systems": "2025.1.3.140",
+        "diarization_precision": "q8",
+        "mode": "isolated",
+        "output_parity": true,
+        "diarization_graph_node_kernels": 13689,
+        "diarization_work": {
+          "all_windows": {
+            "windows": 29,
+            "sum_kernel_ms": 173.254,
+            "stages": {
+              "other_diarization_kernels": {
+                "kernels": 7621,
+                "sum_ms": 55.987
+              },
+              "q8_activation_quantization": {
+                "kernels": 3654,
+                "sum_ms": 5.484
+              },
+              "q8_matrix_product_with_scales_bias": {
+                "kernels": 3654,
+                "sum_ms": 111.782
+              }
+            }
+          },
+          "steady_middle_windows": {
+            "mel_frames_per_window": 2128,
+            "head_grid_y": 265,
+            "windows": 27,
+            "sum_kernel_ms": 164.824,
+            "stages": {
+              "other_diarization_kernels": {
+                "kernels": 7101,
+                "sum_ms": 53.395
+              },
+              "q8_activation_quantization": {
+                "kernels": 3402,
+                "sum_ms": 5.158
+              },
+              "q8_matrix_product_with_scales_bias": {
+                "kernels": 3402,
+                "sum_ms": 106.271
+              }
+            }
+          }
+        }
+      },
+      "fp16": {
+        "gpu": "NVIDIA GeForce RTX 5070 Ti",
+        "nsight_systems": "2025.1.3.140",
+        "diarization_precision": "fp16",
+        "mode": "isolated",
+        "output_parity": true,
+        "diarization_graph_node_kernels": 17037,
+        "diarization_work": {
+          "all_windows": {
+            "windows": 29,
+            "sum_kernel_ms": 125.522,
+            "stages": {
+              "fp16_activation_cast": {
+                "kernels": 3596,
+                "sum_ms": 8.18
+              },
+              "fp16_cutlass_matrix_product": {
+                "kernels": 3596,
+                "sum_ms": 48.113
+              },
+              "fp16_output_cast_and_bias": {
+                "kernels": 3596,
+                "sum_ms": 12.727
+              },
+              "other_diarization_kernels": {
+                "kernels": 7621,
+                "sum_ms": 55.799
+              },
+              "q8_activation_quantization": {
+                "kernels": 58,
+                "sum_ms": 0.077
+              },
+              "q8_matrix_product_with_scales_bias": {
+                "kernels": 58,
+                "sum_ms": 0.625
+              }
+            }
+          },
+          "steady_middle_windows": {
+            "mel_frames_per_window": 2128,
+            "head_grid_y": 265,
+            "windows": 27,
+            "sum_kernel_ms": 119.829,
+            "stages": {
+              "fp16_activation_cast": {
+                "kernels": 3348,
+                "sum_ms": 7.762
+              },
+              "fp16_cutlass_matrix_product": {
+                "kernels": 3348,
+                "sum_ms": 46.116
+              },
+              "fp16_output_cast_and_bias": {
+                "kernels": 3348,
+                "sum_ms": 12.081
+              },
+              "other_diarization_kernels": {
+                "kernels": 7101,
+                "sum_ms": 53.209
+              },
+              "q8_activation_quantization": {
+                "kernels": 54,
+                "sum_ms": 0.073
+              },
+              "q8_matrix_product_with_scales_bias": {
+                "kernels": 54,
+                "sum_ms": 0.59
+              }
+            }
+          }
+        }
+      }
+    },
+    "profile": {
+      "q8": {
+        "gpu": "NVIDIA GeForce RTX 5070 Ti",
+        "nsight_systems": "2025.1.3.140",
+        "diarization_precision": "q8",
+        "asr_batch_width": 52,
+        "diarization_queue_depth": 2,
+        "asr_lookahead": true,
+        "asr_high_priority": false,
+        "diarization_high_priority": true,
+        "output_parity": true,
+        "asr_kernels": 10270,
+        "diarization_kernels": 14929,
+        "asr_graph_node_kernels": 6712,
+        "diarization_graph_node_kernels": 13689,
+        "asr_kernel_union_ms": 332.566,
+        "diarization_kernel_union_ms": 207.604,
+        "simultaneous_kernel_ms": 179.259,
+        "asr_only_kernel_ms": 153.307,
+        "diarization_only_kernel_ms": 28.345,
+        "no_kernel_ms_within_span": 20.212,
+        "gpu_first_to_last_kernel_ms": 381.123,
+        "pct_diarization_active_with_asr": 86.35,
+        "pct_asr_active_with_diarization": 53.9,
+        "instrumented_result_ready_ms": 382.598,
+        "diarization_work": {
+          "all_windows": {
+            "windows": 29,
+            "sum_kernel_ms": 207.723,
+            "stages": {
+              "other_diarization_kernels": {
+                "kernels": 7621,
+                "sum_ms": 74.367
+              },
+              "q8_activation_quantization": {
+                "kernels": 3654,
+                "sum_ms": 8.667
+              },
+              "q8_matrix_product_with_scales_bias": {
+                "kernels": 3654,
+                "sum_ms": 124.689
+              }
+            }
+          },
+          "steady_middle_windows": {
+            "mel_frames_per_window": 2128,
+            "head_grid_y": 265,
+            "windows": 27,
+            "sum_kernel_ms": 197.824,
+            "stages": {
+              "other_diarization_kernels": {
+                "kernels": 7101,
+                "sum_ms": 71.125
+              },
+              "q8_activation_quantization": {
+                "kernels": 3402,
+                "sum_ms": 8.227
+              },
+              "q8_matrix_product_with_scales_bias": {
+                "kernels": 3402,
+                "sum_ms": 118.472
+              }
+            }
+          }
+        }
+      },
+      "fp16": {
+        "gpu": "NVIDIA GeForce RTX 5070 Ti",
+        "nsight_systems": "2025.1.3.140",
+        "diarization_precision": "fp16",
+        "asr_batch_width": 52,
+        "diarization_queue_depth": 2,
+        "asr_lookahead": true,
+        "asr_high_priority": false,
+        "diarization_high_priority": true,
+        "output_parity": true,
+        "asr_kernels": 10270,
+        "diarization_kernels": 18525,
+        "asr_graph_node_kernels": 6712,
+        "diarization_graph_node_kernels": 17037,
+        "asr_kernel_union_ms": 301.462,
+        "diarization_kernel_union_ms": 153.606,
+        "simultaneous_kernel_ms": 131.819,
+        "asr_only_kernel_ms": 169.643,
+        "diarization_only_kernel_ms": 21.788,
+        "no_kernel_ms_within_span": 24.139,
+        "gpu_first_to_last_kernel_ms": 347.389,
+        "pct_diarization_active_with_asr": 85.82,
+        "pct_asr_active_with_diarization": 43.73,
+        "instrumented_result_ready_ms": 348.413,
+        "diarization_work": {
+          "all_windows": {
+            "windows": 29,
+            "sum_kernel_ms": 153.8,
+            "stages": {
+              "fp16_activation_cast": {
+                "kernels": 3596,
+                "sum_ms": 11.351
+              },
+              "fp16_cutlass_matrix_product": {
+                "kernels": 3596,
+                "sum_ms": 52.275
+              },
+              "fp16_output_cast_and_bias": {
+                "kernels": 3596,
+                "sum_ms": 15.993
+              },
+              "other_diarization_kernels": {
+                "kernels": 7621,
+                "sum_ms": 73.144
+              },
+              "q8_activation_quantization": {
+                "kernels": 58,
+                "sum_ms": 0.111
+              },
+              "q8_matrix_product_with_scales_bias": {
+                "kernels": 58,
+                "sum_ms": 0.926
+              }
+            }
+          },
+          "steady_middle_windows": {
+            "mel_frames_per_window": 2128,
+            "head_grid_y": 265,
+            "windows": 27,
+            "sum_kernel_ms": 147.556,
+            "stages": {
+              "fp16_activation_cast": {
+                "kernels": 3348,
+                "sum_ms": 10.875
+              },
+              "fp16_cutlass_matrix_product": {
+                "kernels": 3348,
+                "sum_ms": 50.158
+              },
+              "fp16_output_cast_and_bias": {
+                "kernels": 3348,
+                "sum_ms": 15.278
+              },
+              "other_diarization_kernels": {
+                "kernels": 7101,
+                "sum_ms": 70.259
+              },
+              "q8_activation_quantization": {
+                "kernels": 54,
+                "sum_ms": 0.106
+              },
+              "q8_matrix_product_with_scales_bias": {
+                "kernels": 54,
+                "sum_ms": 0.88
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

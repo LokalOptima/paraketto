@@ -1,0 +1,101 @@
+{
+  "gpu": "RTX 5070 Ti",
+  "variant": "residual_add plus next normalization fused, 62 fewer kernels per window",
+  "tiled_attention": true,
+  "native_q8_revision": "pre-local_quant4",
+  "exact_window_posterior_dumps": 52,
+  "window_results": {
+    "window-0": {
+      "control": {
+        "fp16_solo": 2.4690950000000003,
+        "fp16_shared": 40.769675,
+        "q8_solo": 3.38504,
+        "q8_shared": 45.227875
+      },
+      "fused": {
+        "fp16_solo": 2.4666425,
+        "fp16_shared": 40.84185,
+        "q8_solo": 3.3821399999999997,
+        "q8_shared": 45.2432
+      }
+    },
+    "window-2": {
+      "control": {
+        "fp16_solo": 4.24923,
+        "fp16_shared": 47.813375,
+        "q8_solo": 5.6184475,
+        "q8_shared": 54.221424999999996
+      },
+      "fused": {
+        "fp16_solo": 4.2274449999999995,
+        "fp16_shared": 47.703875,
+        "q8_solo": 5.60558,
+        "q8_shared": 54.0822
+      }
+    },
+    "window-247": {
+      "control": {
+        "fp16_solo": 3.44379,
+        "fp16_shared": 45.328625,
+        "q8_solo": 4.9378925,
+        "q8_shared": 51.2956
+      },
+      "fused": {
+        "fp16_solo": 3.4249525000000003,
+        "fp16_shared": 45.45755,
+        "q8_solo": 4.9268149999999995,
+        "q8_shared": 51.421675
+      }
+    }
+  },
+  "meeting_width": 52,
+  "meeting_queue_depth": 2,
+  "meeting_lookahead": true,
+  "meeting": {
+    "asr_high": {
+      "control": {
+        "seconds": [
+          2.71997,
+          2.72013,
+          2.72329,
+          2.72559
+        ],
+        "median": 2.72171,
+        "output_sha256": "0660fd47f34a747850920bd85b1e73c2fe962f9caec13e30f467b5eab5c7b89f"
+      },
+      "fused": {
+        "seconds": [
+          2.71139,
+          2.71059,
+          2.71,
+          2.70848
+        ],
+        "median": 2.710295,
+        "output_sha256": "0660fd47f34a747850920bd85b1e73c2fe962f9caec13e30f467b5eab5c7b89f"
+      }
+    },
+    "speaker_high": {
+      "control": {
+        "seconds": [
+          2.63538,
+          2.64066,
+          2.64965,
+          2.63431
+        ],
+        "median": 2.63802,
+        "output_sha256": "0660fd47f34a747850920bd85b1e73c2fe962f9caec13e30f467b5eab5c7b89f"
+      },
+      "fused": {
+        "seconds": [
+          2.61998,
+          2.62226,
+          2.63928,
+          2.64998
+        ],
+        "median": 2.63077,
+        "output_sha256": "0660fd47f34a747850920bd85b1e73c2fe962f9caec13e30f467b5eab5c7b89f"
+      }
+    }
+  },
+  "recommendation": "drop; median benefit under 0.5%, speaker-high full-meeting times overlap"
+}

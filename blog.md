@@ -3378,3 +3378,7 @@ A native graph-node trace exposed separate split-K reductions that the earlier S
 ## 2026-12-06 — Independent speaker accuracy and word attribution
 
 Ran the released SDK and both production CLI precisions on five public distant-microphone NOTSOFAR meetings and a separate AMI excerpt. Strict pooled diarization error on NOTSOFAR was 20.351% for the SDK, 20.331% for native Q8 and 20.322% for native FP16. Independent NIST scoring reproduced the error components. Native FP16 included the correct speaker in about 99% of candidate sets for the 4,679 uniquely time-and-spelling-matched ASR words. The subset favors clearly recognized speech. [Scoring and denominators](tests/diarization/accuracy/README.md)
+
+## 2026-12-06 — Final native meeting schedule and end-to-end timing
+
+Archived 364 unprofiled scheduler trials across development revisions, 18 cold-file measurements, and concurrent and isolated Nsight traces. Across eight final full-meeting trials, native FP16 delivered the structured result in 2.645 s against 2.029 s for equally batched Ultra alone. Tuned Q8 took 2.988 s joint. The original stereo WAV took 3.346 s with speakers in the normal CLI versus 3.750 s with its existing plain scalar decoder. On a ten-minute excerpt, 85.82% of FP16 diarizer GPU kernel time overlapped ASR. The latency target of complete overlap remains 0.616 s away. [Eight-step decision record](docs/diarization-optimization-review.md) · [Measured configurations and reproduction](tests/diarization/joint/README.md)
