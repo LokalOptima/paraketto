@@ -115,6 +115,7 @@
   "Have you verified that the CUTLASS output-projection kernel supports the V3 and Ultra output width of 8198 without reading or writing beyond the projection tensors?",
   "Have you verified that every selected split-K configuration fits its reported workspace requirement within the allocated GEMM workspace?",
   "Have you verified that cuBLASLt calls sharing a GemmKey also share the leading dimensions stored in the cached matrix layouts?",
+  "When inference changes CUDA streams, have you verified that every cuBLAS call, including fallback and strided batched GEMMs, uses the requested stream and workspace?",
   "Have you verified that the cuBLAS fallback adds bias along the same output dimension as the cuBLASLt bias epilogue?",
   "Have you verified that fused residual-add LayerNorm agrees with a separate FP16 residual-add and normalization path within the accepted numerical tolerance?",
   "Have you verified that input and output pointers passed to the same in-place CUDA operation do not violate that kernel's __restrict__ declarations?",

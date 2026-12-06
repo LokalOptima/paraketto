@@ -40,13 +40,15 @@ int main() {
     CUDA_CHECK(cudaMemcpy(dwt, wt.data(), wt.size() * sizeof(half), cudaMemcpyHostToDevice));
     CUDA_CHECK(cudaMemcpy(db, bias.data(), bias.size() * sizeof(half), cudaMemcpyHostToDevice));
 
-    cudaStream_t stream;
-    CUDA_CHECK(cudaStreamCreate(&stream));
-    gemm_init(stream);
+    cudaStream_t regular, alternate;
+    CUDA_CHECK(cudaStreamCreate(&regular));
+    CUDA_CHECK(cudaStreamCreateWithFlags(&alternate,cudaStreamNonBlocking));
+    gemm_init(regular);
     for (bool transpose : {false, true}) {
         for (bool with_bias : {false, true}) {
             // Repeat each call to cover reuse of a cached fallback plan.
             for (int repeat = 0; repeat < 2; ++repeat) {
+                cudaStream_t stream = repeat ? alternate : regular;
                 CUDA_CHECK(cudaMemsetAsync(dy, 0xff, actual.size() * sizeof(half), stream));
                 if (transpose && with_bias) gemm_nt_bias(stream, dx, M, K, dwt, N, db, dy);
                 else if (transpose) gemm_nt(stream, dx, M, K, dwt, N, dy);
@@ -72,7 +74,8 @@ int main() {
         }
     }
     gemm_free();
-    CUDA_CHECK(cudaStreamDestroy(stream));
+    CUDA_CHECK(cudaStreamDestroy(alternate));
+    CUDA_CHECK(cudaStreamDestroy(regular));
     for (half* p : {dx, dw, dwt, db, dy}) CUDA_CHECK(cudaFree(p));
     if (heuristic_calls != 4) {
         fprintf(stderr, "Expected four forced fallback plans, got %d\n", heuristic_calls);

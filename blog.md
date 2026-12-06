@@ -3362,3 +3362,7 @@ Replayed the released SDK’s own embeddings and posteriors through the native G
 ## 2026-12-06 — Native Sortformer windows with Q8 and FP16 projections
 
 Ported the full window, from checkpoint loading to eight speaker probabilities every 10 ms. The encoder uses register-tiled attention and the reference rounding order. Production Q8 and FP16 kernels each reproduced their own outputs under concurrent Ultra inference in 13 windows. FP16 cut steady-state window time from 5.62 to 4.25 ms and the joint four-window/100-second encoder benchmark from 54.22 to 47.81 ms. Across nine public windows the two precisions returned the same 71 turns, with at most 80 ms of boundary movement. [Window parity](tests/diarization/native/README.md) · [Precision experiment](tests/diarization/projections/README.md)
+
+## 2026-12-06 — Verify stream changes on both ASR backends
+
+Diarizing a V2 clip exposed a cuBLAS ordering error. Its legacy batched and fallback calls used the stream chosen at initialization even when the meeting ran ASR on another stream. Rebinding the handle and workspace fixed the transcript difference. Plain and speaker-labeled runs now matched for V2, V3 and Ultra on a 30-second clip and a ten-minute excerpt on both backends. The forced-fallback test also exercises alternating streams. Refreshed the historical multistep benchmark overlay and verified its short fused run.

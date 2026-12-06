@@ -21,6 +21,7 @@ static cublasHandle_t   s_cublas   = nullptr;
 static cublasLtHandle_t s_cublaslt = nullptr;
 static void*  s_workspace      = nullptr;
 static size_t s_workspace_size = 0;
+static cudaStream_t s_handle_stream = nullptr;
 
 // =========================================================================
 // cublasLt algorithm cache
@@ -63,12 +64,22 @@ static std::unordered_map<GemmKey, GemmPlan, GemmKeyHash> s_gemm_cache;
 void gemm_init(cudaStream_t stream) {
     CUBLAS_CHECK(cublasCreate(&s_cublas));
     CUBLAS_CHECK(cublasSetStream(s_cublas, stream));
+    s_handle_stream = stream;
     CUBLAS_CHECK(cublasSetMathMode(s_cublas, CUBLAS_TENSOR_OP_MATH));
     CUBLAS_CHECK(cublasLtCreate(&s_cublaslt));
 
     s_workspace_size = 32 * 1024 * 1024;  // 32MB
     CUDA_CHECK(cudaMalloc(&s_workspace, s_workspace_size));
     CUBLAS_CHECK(cublasSetWorkspace(s_cublas, s_workspace, s_workspace_size));
+}
+
+// Legacy cuBLAS and strided batched GEMMs take their stream from the handle.
+// Setting its stream also clears the user workspace, so rebind both together.
+static void bind_handle(cudaStream_t stream) {
+    if (s_handle_stream == stream) return;
+    CUBLAS_CHECK(cublasSetStream(s_cublas, stream));
+    CUBLAS_CHECK(cublasSetWorkspace(s_cublas, s_workspace, s_workspace_size));
+    s_handle_stream = stream;
 }
 
 void gemm_free() {
@@ -161,6 +172,7 @@ static void lt_gemm(cudaStream_t stream,
             &beta, C, plan.layout_C, C, plan.layout_C,
             &plan.algo, s_workspace, s_workspace_size, stream));
     } else {
+        bind_handle(stream);
         CUBLAS_CHECK(cublasGemmEx(s_cublas, opA, opB,
             col_m, col_n, col_k, &alpha, A, CUDA_R_16F, ldA,
             B, CUDA_R_16F, ldB, &beta, C, CUDA_R_16F, ldC,
@@ -199,6 +211,7 @@ void batched_gemm_nn(cudaStream_t stream,
                      int batch, int m, int n, int k,
                      long long strideA, long long strideB, long long strideC) {
     half alpha = __float2half(1.0f), beta = __float2half(0.0f);
+    bind_handle(stream);
     CUBLAS_CHECK(cublasGemmStridedBatchedEx(s_cublas, CUBLAS_OP_N, CUBLAS_OP_N,
         n, m, k, &alpha, B, CUDA_R_16F, n, strideB,
         A, CUDA_R_16F, k, strideA, &beta, C, CUDA_R_16F, n, strideC,
@@ -210,6 +223,7 @@ void batched_gemm_nt(cudaStream_t stream,
                      int batch, int m, int n, int k,
                      long long strideA, long long strideB, long long strideC) {
     half alpha = __float2half(1.0f), beta = __float2half(0.0f);
+    bind_handle(stream);
     CUBLAS_CHECK(cublasGemmStridedBatchedEx(s_cublas, CUBLAS_OP_T, CUBLAS_OP_N,
         n, m, k, &alpha, B, CUDA_R_16F, k, strideB,
         A, CUDA_R_16F, k, strideA, &beta, C, CUDA_R_16F, n, strideC,
@@ -224,6 +238,7 @@ void batched_gemm_nt_ex(cudaStream_t stream,
     half alpha = __float2half(1.0f), beta = __float2half(0.0f);
     // Row-major NT: C[b,m,n] = A[b,m,k] @ B[b,n,k]^T
     // Col-major: C'[n,m] = B_T'[n,k] @ A'[k,m]
+    bind_handle(stream);
     CUBLAS_CHECK(cublasGemmStridedBatchedEx(s_cublas, CUBLAS_OP_T, CUBLAS_OP_N,
         n, m, k, &alpha, B, CUDA_R_16F, ldB, strideB,
         A, CUDA_R_16F, ldA, strideA, &beta, C, CUDA_R_16F, ldC, strideC,

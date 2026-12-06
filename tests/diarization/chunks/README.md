@@ -1,6 +1,6 @@
 # Cross-chunk CUTLASS decoder benchmark
 
-This experiment batches independent Paraketto chunks while Nemotron processes the same recording. The runner builds an instrumented copy of the engine under `scratch/diarization/chunks/build`. The library and CLI keep their existing decoder. [Decisions, timing table and next experiments](../../../docs/diarization-optimization-review.md)
+This experiment batches independent Paraketto chunks while Nemotron processes the same recording. The runner builds an instrumented copy of the engine under `scratch/diarization/chunks/build`. The library now provides the same batched decoder, and the meeting API selects it for offline transcription. [Decisions, timing table and next experiments](../../../docs/diarization-optimization-review.md)
 
 ## Implementation
 

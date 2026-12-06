@@ -26,17 +26,18 @@
      TimestampDiagnostics last_timestamps;
 
      bool prepare_next_chunk = true;
-@@ -127,8 +126,7 @@
+@@ -127,9 +126,7 @@
      // full GPU (Error::cuda == cudaErrorMemoryAllocation).
      std::string transcribe(const float* samples, int num_samples,
                             ChunkCallback on_chunk = nullptr, bool timestamp_diagnostics = false) {
+-        if (batch.width < 1 || batch.width > 64) throw Error("decoder batch width must be 1 through 64");
 -        batch.reset();
 -        source_chunk = 0;
 +        batch->reset_counts();
          last_timestamps.reset(timestamp_diagnostics,num_samples);
          const int max_chunk_samples = MAX_MEL_FRAMES * HOP;
          if (num_samples <= max_chunk_samples)
-@@ -142,11 +140,7 @@
+@@ -143,11 +140,7 @@
          std::future<PreparedChunk> pending;
          int n_chunks = (int)splits.size() + 1;
 
@@ -48,7 +49,7 @@
              int end = (i < (int)splits.size()) ? splits[i] : num_samples;
              int len = end - pos;
              if (len <= 0) { pos = end; continue; }
-@@ -158,21 +152,11 @@
+@@ -159,21 +152,11 @@
              enc_ms += last_enc_ms;
              dec_ms += last_dec_ms;
 
@@ -71,7 +72,7 @@
              pos = end;
          }
 
-@@ -263,13 +247,11 @@
+@@ -264,13 +247,11 @@
          CUDA_CHECK(cudaStreamSynchronize(stream));
          auto t_enc = std::chrono::high_resolution_clock::now();
 
@@ -88,7 +89,7 @@
          if (on_phase) on_phase(Phase::idle);
          auto t_dec = std::chrono::high_resolution_clock::now();
 
-@@ -287,6 +269,8 @@
+@@ -288,6 +269,8 @@
          const int d_output = weights.config.d_output;
          const char* const* vocab = (weights.config.version == 3) ? VOCAB_V3 : VOCAB_V2;
 
@@ -97,7 +98,7 @@
          std::vector<int> tokens;
          int last_token = blank_id;
          int t = 0, emitted = 0;
-@@ -294,6 +278,7 @@
+@@ -295,6 +278,7 @@
          int argmax_host[2];
 
          while (t < enc_len) {
@@ -105,7 +106,7 @@
              if (cuda_model.use_step_graph) {
                  const int* result = cuda_model.replay_step(t, last_token);
                  argmax_host[0] = result[0];
-@@ -322,10 +307,7 @@
+@@ -323,10 +307,7 @@
              int frame = t;
              if (step > 0) { t += step; emitted = 0; }
              else if (token == blank_id || emitted >= 2) { t++; emitted = 0; }
