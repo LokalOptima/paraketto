@@ -1,6 +1,6 @@
 #include "fp16_projection.h"
+#include "common.h"
 #include "../cutlass_nt.cuh"
-#include <stdexcept>
 
 namespace paraketto::diarization {
 namespace {
@@ -38,7 +38,7 @@ void fp16_projection(const float* input, const half* weights, const float* bias,
         {reinterpret_cast<H*>(y),n}, {reinterpret_cast<H*>(y),n}, {H(1),H(0)});
     if (gemm.can_implement(args) != cutlass::Status::kSuccess ||
         gemm(args,nullptr,stream) != cutlass::Status::kSuccess)
-        throw std::runtime_error("Sortformer CUTLASS FP16 projection failed");
+        throw Error("Sortformer CUTLASS FP16 projection failed");
     from_half<<<(rows*n+255)/256,256,0,stream>>>(y, bias, output, n, rows*n);
 }
 } // namespace paraketto::diarization

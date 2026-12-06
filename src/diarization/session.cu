@@ -154,7 +154,7 @@ Diarizer::Diarizer(const std::string& path, DiarizationOptions options) : impl_(
 Diarizer::~Diarizer() = default;
 
 std::vector<SpeakerTurn> Diarizer::diarize(const float* pcm, int samples) {
-    if (samples < 0 || (samples && !pcm)) throw std::invalid_argument("invalid diarization PCM range");
+    if (samples < 0 || (samples && !pcm)) throw Error("invalid diarization PCM range");
     if (!samples) return {};
     auto& x = *impl_;
     int current_device;

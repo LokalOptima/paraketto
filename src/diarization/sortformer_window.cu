@@ -307,7 +307,7 @@ struct SortformerWindow::Impl {
             !f.boolean("sortformer.learnable_silence") || !f.boolean("sortformer.encoder.pre_block_norm") ||
             f.boolean("sortformer.encoder.qk_norm") || f.boolean("sortformer.encoder.qkv_bias") ||
             f.real("sortformer.encoder.rope_base")!=10000.0f || f.real("sortformer.encoder.rotary_fraction")!=1.0f)
-            throw std::runtime_error("Unsupported Nemotron diarizer architecture");
+            throw Error("Unsupported Nemotron diarizer architecture");
         if (f.integer("sortformer.preprocessor.sample_rate") != 16000 ||
             f.integer("sortformer.preprocessor.n_fft") != 512 ||
             f.integer("sortformer.preprocessor.features") != 128 ||
@@ -316,13 +316,13 @@ struct SortformerWindow::Impl {
             f.real("sortformer.preprocessor.preemph") != 0.97f ||
             f.real("sortformer.preprocessor.log_zero_guard") != 0x1p-24f ||
             f.string("sortformer.preprocessor.normalize") != "NA")
-            throw std::runtime_error("Unsupported Nemotron diarizer frontend");
+            throw Error("Unsupported Nemotron diarizer frontend");
         cudaDeviceProp hardware{};
         int device;
         CUDA_CHECK(cudaGetDevice(&device));
         CUDA_CHECK(cudaGetDeviceProperties(&hardware,device));
         resident_blocks = 2 * hardware.multiProcessorCount;
-        if (hardware.major<8) throw std::runtime_error("Native Q8 diarization requires CUDA SM80 or later");
+        if (hardware.major<8) throw Error("Native Q8 diarization requires CUDA SM80 or later");
         CUDA_CHECK(cudaFuncSetAttribute(skq8_gemm_local,cudaFuncAttributeMaxDynamicSharedMemorySize,
                                         SKQ8_STAGES*SKQ8_STAGE_BYTES));
         scoring.silence_rows_per_speaker=int(f.integer("sortformer.scoring.spkcache_sil_frames_per_spk"));
@@ -370,7 +370,7 @@ struct SortformerWindow::Impl {
     void reserve(int max_mel, int max_state) {
         if (max_mel <= 0 || max_mel > 40000 || max_state < 0 ||
             max_state > 5000 - (max_mel + 7) / 8)
-            throw std::invalid_argument("Invalid native Sortformer workspace shape");
+            throw Error("Invalid native Sortformer workspace shape");
         const int window = (max_mel + 7) / 8;
         const int rows = max_state + window;
         const int padded = (rows + 15) / 16 * 16;
@@ -384,9 +384,9 @@ struct SortformerWindow::Impl {
     void forward(const float* mel, int n, const float* state, int s,
                  float* embs, float* probabilities, cudaStream_t stream) {
         if (!mel || !embs || !probabilities || n<=0 || n>40000 || s<0 || (s && !state))
-            throw std::invalid_argument("Invalid native Sortformer window");
+            throw Error("Invalid native Sortformer window");
         const int new_rows=(n+7)/8;
-        if (s>5000-new_rows) throw std::invalid_argument("Sortformer window exceeds its positional limit");
+        if (s>5000-new_rows) throw Error("Sortformer window exceeds its positional limit");
         const int rows=s+new_rows, padded=(rows+15)/16*16;
         auto& w=workspace;
         reserve(n, s);

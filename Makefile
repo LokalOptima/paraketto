@@ -87,7 +87,7 @@ src/kernels.o: src/kernels.cu src/kernels.h src/chunk_kernels.cuh $(CHUNK_HEADER
 src/chunk_decoder.o: src/chunk_decoder.cpp $(CHUNK_HEADERS) src/common.h src/kernels.h src/gemm.h src/vocab.h src/vocab_v3.h
 	$(CXX) $(CUDA_CXXFLAGS) -c $< -o $@
 
-SHARED_HEADERS = $(CHUNK_HEADERS) src/paraketto.h src/diarization.h src/model_selection.h src/common.h src/wav.h src/audio_resample.h src/mel.h src/vocab.h src/vocab_v3.h src/server.h src/web_ui.h src/gpu_status.h
+SHARED_HEADERS = $(CHUNK_HEADERS) src/paraketto.h src/download.h src/diarization.h src/model_selection.h src/common.h src/wav.h src/audio_resample.h src/mel.h src/vocab.h src/vocab_v3.h src/server.h src/web_ui.h src/gpu_status.h
 
 # Shared CUDA backend flags
 CUDA_CXXFLAGS = -std=c++17 -O3 -march=native -flto=auto -Wno-deprecated-declarations -I$(CUDA_HOME)/include -Ithird_party -Isrc
@@ -245,6 +245,6 @@ $(DIAR_BUILD)/native-joint: $(DIAR_TEST)/joint/bench.cpp $(DIAR_NATIVE) $(CONFOR
 test-diarization-attribution: scratch/test_diarization_attribution
 	./scratch/test_diarization_attribution
 
-scratch/test_diarization_attribution: tests/test_diarization_attribution.cpp src/diarization/attribution.cpp src/diarization.h src/timestamps.h
+scratch/test_diarization_attribution: tests/test_diarization_attribution.cpp src/diarization/attribution.cpp src/diarization.h src/timestamps.h src/common.h
 	@mkdir -p $(@D)
-	$(CXX) -std=c++17 -O2 -Isrc $(filter %.cpp,$^) -o $@
+	$(CXX) -std=c++17 -O2 -Isrc -I$(CUDA_HOME)/include $(filter %.cpp,$^) -o $@

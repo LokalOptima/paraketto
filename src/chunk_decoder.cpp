@@ -4,7 +4,6 @@
 #include "kernels.h"
 #include "vocab.h"
 #include <algorithm>
-#include <stdexcept>
 
 namespace paraketto {
 void prepare_rows(const RowCommand*, const CudaModel&, const half*, RecurrentBuffers,
@@ -15,12 +14,16 @@ void chunk_argmax(const half*, int2*, int, const ModelConfig&, cudaStream_t);
 
 ChunkDecoder::~ChunkDecoder() { release(); }
 void ChunkDecoder::release() {
-    for (auto item : graphs) cudaGraphExecDestroy(item.second);
+    for (auto& width : graphs) {
+        for (auto& exec : width) {
+            if (exec) cudaGraphExecDestroy(exec);
+            exec = nullptr;
+        }
+    }
     if (device_result) cudaFree(device_result);
     if (host_result) cudaFreeHost(host_result);
     if (commands) cudaFreeHost(commands);
     if (arena) cudaFree(arena);
-    graphs.clear();
     arena = nullptr;
     commands = device_commands = nullptr;
     host_result = device_result = nullptr;
@@ -37,7 +40,7 @@ void ChunkDecoder::record(int chunk, int frame, int token, int duration, int adv
     trace[chunk].push_back({frame,token,duration,advance});
 }
 void ChunkDecoder::reserve(const CudaModel& m, int rows) {
-    if (rows < 1 || rows > 64) throw std::invalid_argument("decoder batch width must be 1 through 64");
+    if (rows < 1 || rows > int(graphs.size())) throw Error("decoder batch width must be 1 through 64");
     if (rows <= capacity) return;
     release();
     // All captured device pointers stay stable across groups and batch widths.
@@ -58,7 +61,7 @@ void ChunkDecoder::reserve(const CudaModel& m, int rows) {
     projection = take(D_JOINT);
     joint = take(D_JOINT);
     logits = take(m.w->config.d_output);
-    if (cursor != arena + rows * per) throw std::logic_error("invalid decoder workspace");
+    if (cursor != arena + rows * per) throw Error("invalid decoder workspace");
     CUDA_CHECK(cudaHostAlloc(&commands,rows*sizeof(*commands),cudaHostAllocMapped));
     CUDA_CHECK(cudaHostGetDevicePointer(&device_commands,commands,0));
     CUDA_CHECK(cudaMalloc(&device_result,rows*sizeof(*device_result)));
@@ -67,13 +70,13 @@ void ChunkDecoder::reserve(const CudaModel& m, int rows) {
 }
 void ChunkDecoder::retain(const CudaModel& m, int frames, int chunk) {
     if (inputs.size() >= size_t(capacity) || frames < 0 || frames > m.T_max)
-        throw std::logic_error("encoder row range outside chunk workspace");
+        throw Error("encoder row range outside chunk workspace");
     CUDA_CHECK(cudaMemcpyAsync(encoder + inputs.size() * m.T_max * D_JOINT, m.enc_proj_all,
         size_t(frames) * D_JOINT * sizeof(half), cudaMemcpyDeviceToDevice, m.stream));
     inputs.push_back({frames,chunk});
 }
 void ChunkDecoder::step(CudaModel& m, int n, bool predict) {
-    auto& exec = graphs[{n,predict}];
+    auto& exec = graphs[n-1][predict];
     auto stream = m.stream;
     if (!exec) {
         cudaGraph_t graph = nullptr;
@@ -102,9 +105,11 @@ void ChunkDecoder::step(CudaModel& m, int n, bool predict) {
             throw;
         }
         CUDA_CHECK(cudaStreamEndCapture(stream,&graph));
-        auto status = cudaGraphInstantiate(&exec,graph,0);
+        cudaGraphExec_t captured = nullptr;
+        auto status = cudaGraphInstantiate(&captured,graph,0);
         cudaGraphDestroy(graph);
         CUDA_CHECK(status);
+        exec = captured;
     }
     CUDA_CHECK(cudaGraphLaunch(exec,stream));
     CUDA_CHECK(cudaStreamSynchronize(stream));

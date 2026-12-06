@@ -1,15 +1,15 @@
 #include "sortformer_gguf.h"
+#include "common.h"
 
 #include <algorithm>
 #include <cstring>
 #include <fstream>
 #include <limits>
-#include <stdexcept>
 
 namespace paraketto::diarization {
 namespace {
 [[noreturn]] void malformed(const std::string& why) {
-    throw std::runtime_error("Nemotron GGUF: " + why);
+    throw Error("Nemotron GGUF: " + why);
 }
 template<class T> T unaligned(const uint8_t* src) {
     T result;

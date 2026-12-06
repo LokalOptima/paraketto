@@ -2,7 +2,6 @@
 #include "conformer.h"
 #include "timestamps.h"
 #include <array>
-#include <map>
 #include <string>
 #include <vector>
 
@@ -31,7 +30,8 @@ private:
     void release();
     struct Input { int length, chunk; };
     std::vector<Input> inputs;
-    std::map<std::pair<int,bool>,cudaGraphExec_t> graphs;
+    // At most 64 batch widths, each with a prediction and a reuse graph.
+    std::array<std::array<cudaGraphExec_t, 2>, 64> graphs{};
     RowCommand* commands = nullptr;
     RowCommand* device_commands = nullptr;
     int2 *host_result = nullptr, *device_result = nullptr;

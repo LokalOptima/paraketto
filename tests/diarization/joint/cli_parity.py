@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+#!/usr/bin/env -S uv run python
 """Check optional meeting output against the normal file CLI across models and lengths."""
 import argparse
 import json
@@ -25,13 +25,21 @@ def main():
         if len(plain)!=len(args.wavs) or len(plain)!=len(labeled): raise RuntimeError('missing files')
         expected = []
         for path,text,record in zip(args.wavs,plain,labeled):
-            if expected:
-                expected.append('')
+            if record['file'] != str(path):
+                raise RuntimeError(f'{model}: incorrect JSONL input path')
+            if len(args.wavs) > 1:
+                if expected:
+                    expected.append('')
+                header = readable[len(expected)]
+                if not (header.startswith('==> ') and header.endswith(' <==') and
+                        json.loads('"' + header[4:-4] + '"') == str(path)):
+                    raise RuntimeError(f'{model}: incorrect readable input path')
+                expected.append(header)
             for ids, words in groupby(record['words'], key=lambda w: w['speakers']):
                 label = ' or '.join(f'S{s}' for s in ids) or 'S?'
                 expected.append(label + ': ' + ' '.join(w['word'] for w in words))
             if not record['words']:
-                expected.append('')
+                expected.append('[No transcribed words]' if len(args.wavs) > 1 else '')
             if record['text']!=text or record['sample_rate']!=16000:
                 raise RuntimeError(f'{model}/{path.name}: ordinary and diarized text differ')
             with wave.open(str(path),'rb') as wav:

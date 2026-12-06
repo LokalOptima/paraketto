@@ -1,4 +1,5 @@
 #include "diarization.h"
+#include "common.h"
 #include <array>
 #include <sstream>
 
@@ -9,7 +10,7 @@ std::vector<SpeakerWord> assign_speakers(const TimestampDiagnostics& timing,
     for (const auto& turn : turns) {
         if (turn.speaker < 1 || turn.speaker > int(by_speaker.size()) ||
             turn.start_sample < 0 || turn.end_sample < turn.start_sample)
-            throw std::invalid_argument("invalid diarization turn");
+            throw Error("invalid diarization turn");
         by_speaker[turn.speaker-1].push_back({turn.start_sample,turn.end_sample});
     }
     for (auto& ranges : by_speaker) {
@@ -24,8 +25,11 @@ std::vector<SpeakerWord> assign_speakers(const TimestampDiagnostics& timing,
     }
     std::vector<SpeakerWord> words;
     for (const auto& word : timing.words()) {
+        const auto& first = timing.tokens[word.token_begin];
+        if (static_cast<size_t>(first.chunk) >= timing.chunks.size())
+            throw Error("word refers to a missing timestamp chunk");
         auto spans = timing.source_spans(word.token_begin,word.token_end);
-        int64_t start = timing.source_start(timing.tokens.at(word.token_begin));
+        int64_t start = timing.source_start(first);
         int64_t end = timing.source_end(timing.tokens.at(word.token_end-1));
         unsigned mask = 0;
         int64_t best = 0;
@@ -75,8 +79,14 @@ std::string DiarizedTranscript::speaker_text() const {
 }
 
 std::string DiarizedTranscript::json() const {
+    return json({});
+}
+
+std::string DiarizedTranscript::json(const std::string& file) const {
     std::ostringstream out;
-    out << "{\"sample_rate\":16000,\"text\":\"" << timestamp_json_escape(text) << "\",\"turns\":[";
+    out << '{';
+    if (!file.empty()) out << "\"file\":\"" << timestamp_json_escape(file) << "\",";
+    out << "\"sample_rate\":16000,\"text\":\"" << timestamp_json_escape(text) << "\",\"turns\":[";
     for (size_t i=0; i<turns.size(); ++i) {
         const auto& t = turns[i];
         if (i) out << ',';

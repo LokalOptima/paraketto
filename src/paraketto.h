@@ -12,6 +12,7 @@
 #pragma once
 
 #include "chunk_decoder.h"
+#include "download.h"
 #include "conformer.h"      // CudaModel, Weights, model constants
 #include "common.h"      // CUDA_CHECK, mel constants
 #include "wav.h"         // read_wav, WavData
@@ -19,15 +20,10 @@
 #include "vocab.h"       // VOCAB_V2, VOCAB_V3, detokenize
 
 #include <chrono>
-#include <cerrno>
 #include <functional>
 #include <future>
 #include <string>
 #include <vector>
-
-#include <sys/stat.h>
-#include <unistd.h>
-#include <sys/wait.h>
 
 namespace paraketto {
 
@@ -41,47 +37,6 @@ static inline std::string cache_dir() {
     const char* home = getenv("HOME");
     if (home && home[0]) return std::string(home) + "/.cache/paraketto";
     return ".";
-}
-
-static inline void mkdirs(const std::string& path) {
-    std::string cur;
-    for (size_t i = 0; i < path.size(); i++) {
-        cur += path[i];
-        if (path[i] == '/')
-            mkdir(cur.c_str(), 0755);
-    }
-    if (!cur.empty() && cur.back() != '/')
-        mkdir(cur.c_str(), 0755);
-}
-
-static inline void ensure_file(const std::string& path, const char* url,
-                               const std::function<void(const std::string&)>& verify = {}) {
-    if (access(path.c_str(), F_OK) == 0) return;
-    std::string dir = path.substr(0, path.rfind('/'));
-    if (dir != path && !dir.empty()) mkdirs(dir);
-    std::string temporary = path + ".part.XXXXXX";
-    int fd = mkstemp(temporary.data());
-    if (fd < 0) throw Error("Cannot create download beside " + path);
-    close(fd);
-    struct RemoveTemporary {
-        const std::string& path;
-        ~RemoveTemporary() { unlink(path.c_str()); }
-    } cleanup{temporary};
-    fprintf(stderr, "Downloading %s\n", path.c_str());
-    pid_t pid = fork();
-    if (pid < 0) throw Error("Cannot start curl to download " + path);
-    if (pid == 0) {
-        execlp("curl", "curl", "-#", "-fL", "-o", temporary.c_str(), url, nullptr);
-        _exit(127);
-    }
-    int status;
-    pid_t waited;
-    do { waited = waitpid(pid, &status, 0); } while (waited < 0 && errno == EINTR);
-    if (waited < 0 || !WIFEXITED(status) || WEXITSTATUS(status) != 0)
-        throw Error(std::string("Download failed: ") + url);
-    if (verify) verify(temporary);
-    if (rename(temporary.c_str(), path.c_str()) != 0)
-        throw Error("Cannot install downloaded weights at " + path);
 }
 
 // ---------------------------------------------------------------------------

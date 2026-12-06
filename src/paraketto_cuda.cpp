@@ -319,7 +319,7 @@ static int run(int argc, char** argv) {
         std::string text;
         if (diarizer) {
             auto meeting = transcribe_meeting(pipeline, *diarizer, wav.samples.data(), wav.samples.size(), progress);
-            text = jsonl ? meeting.json() : meeting.speaker_text();
+            text = jsonl ? meeting.json(wav_files[fi]) : meeting.speaker_text();
         } else {
             text = pipeline.transcribe(wav.samples.data(), wav.samples.size(), progress);
         }
@@ -327,7 +327,11 @@ static int run(int argc, char** argv) {
         double elapsed = std::chrono::duration<double>(t1 - t0).count();
 
         {
-            if (diarizer && !jsonl && fi > 0) putchar('\n');
+            if (diarizer && !jsonl && wav_files.size() > 1) {
+                if (fi > 0) putchar('\n');
+                printf("==> %s <==\n", timestamp_json_escape(wav_files[fi]).c_str());
+                if (text.empty()) text = "[No transcribed words]";
+            }
             printf("%s\n", text.c_str());
             fprintf(stderr, "%.1fs audio, %.1fms (mel=%.1f enc=%.1f dec=%.1f), %.0fx RTFx\n",
                     audio_dur, elapsed * 1000,

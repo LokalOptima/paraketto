@@ -1,4 +1,5 @@
 #include "diarization.h"
+#include "common.h"
 #include <iostream>
 #include <stdexcept>
 using namespace paraketto;
@@ -14,6 +15,16 @@ int main() try {
     std::vector<SpeakerTurn> turns{{2,2560,3840},{1,640,1280},{3,1280,2560},
                                    {1,0,800},{4,3840,4000}};
     auto words=assign_speakers(timing,turns);
+    try {
+        assign_speakers(timing, {{9, 0, 10}});
+        throw std::runtime_error("invalid speaker accepted");
+    } catch (const Error&) {}
+    TimestampDiagnostics missing_chunk;
+    missing_chunk.token(1, "word", 0, 0, 1, 1);
+    try {
+        assign_speakers(missing_chunk, {});
+        throw std::runtime_error("missing token chunk accepted");
+    } catch (const Error&) {}
     if (words.size()!=3 || words[0].speaker_mask!=3 || words[0].source_spans.size()!=2 ||
         words[0].start_sample!=0 || words[0].end_sample!=3840)
         throw std::runtime_error("compacted span, merged same-speaker turns or overlap tie differs");

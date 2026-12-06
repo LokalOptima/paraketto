@@ -5,6 +5,7 @@ import shutil
 import struct
 import subprocess
 import tempfile
+import time
 import unittest
 
 
@@ -133,9 +134,35 @@ class ModelSelectionCLI(unittest.TestCase):
         self.download_marker.unlink()
         # A successful HTTP transfer with wrong bytes must also leave the cache empty.
         (self.root / "curl").write_text(
-            '#!/bin/sh\n: > "$PARAKETTO_DOWNLOAD_MARKER"\nprintf corrupt > "$4"\n')
+            '#!/bin/sh\n: > "$PARAKETTO_DOWNLOAD_MARKER"\nprintf corrupt\n')
         second = self.invoke("audio.wav", "--diarize", expect_download=True)
         self.assertIn("SHA-256 mismatch", second)
+        self.assertFalse(list(self.cache.glob(DIARIZER + "*")))
+
+    def test_interrupted_download_permissions_and_retry(self):
+        self.header(self.cache / "paraketto-ultra-fp16.bin", 3)
+        curl = self.root / "curl"
+        # Report the staging inode's actual permissions, then block until killed.
+        curl.write_text('#!/bin/sh\nprintf partial\nexec 3>&1\n'
+                        'stat -Lc %a /proc/self/fd/3 > "$PARAKETTO_DOWNLOAD_MARKER"\n'
+                        'exec sleep 30\n')
+        for mask, mode in [(0o022, "644"), (0o077, "600")]:
+            with self.subTest(mask=mask):
+                with subprocess.Popen([self.binary, "--diarize", "meeting.wav"], env=self.env,
+                                      cwd=self.root, umask=mask, stderr=subprocess.DEVNULL) as proc:
+                    try:
+                        for _ in range(250):
+                            if self.download_marker.exists() and self.download_marker.stat().st_size:
+                                break
+                            time.sleep(.02)
+                        self.assertEqual(self.download_marker.read_text().strip(), mode)
+                        self.assertFalse((self.cache / DIARIZER).exists())
+                    finally:
+                        proc.kill()
+                        proc.wait(timeout=5)
+                self.download_marker.unlink()
+        curl.write_text('#!/bin/sh\n: > "$PARAKETTO_DOWNLOAD_MARKER"\nexit 99\n')
+        self.assertIn("Download failed", self.invoke("--diarize", "meeting.wav", expect_download=True))
         self.assertFalse(list(self.cache.glob(DIARIZER + "*")))
 
 

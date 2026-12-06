@@ -10,6 +10,7 @@
 namespace paraketto {
 struct Pipeline;
 
+// Model, input and CUDA errors are reported as paraketto::Error (common.h).
 // Sample coordinates use the original mono 16 kHz timeline. Speaker IDs start
 // at one and are local to the recording. Different speakers' turns may overlap.
 struct SpeakerTurn {
@@ -30,6 +31,7 @@ struct DiarizedTranscript {
     std::vector<SpeakerWord> words;
     std::string speaker_text() const;
     std::string json() const;
+    std::string json(const std::string& file) const;
 };
 
 enum class DiarizationPrecision { q8, fp16 };

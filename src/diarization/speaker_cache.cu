@@ -7,7 +7,6 @@
 #include <algorithm>
 #include <cmath>
 #include <limits>
-#include <stdexcept>
 
 namespace paraketto::diarization {
 namespace {
@@ -151,7 +150,7 @@ SpeakerCache::SpeakerCache(CacheScoring scoring) : impl_(std::make_unique<Impl>(
         !std::isfinite(scoring.weak_rate) || !std::isfinite(scoring.min_positive_rate) ||
         scoring.strong_rate < 0 || scoring.strong_rate > speakers || scoring.weak_rate < 0 ||
         scoring.weak_rate > speakers || scoring.min_positive_rate < 0 || scoring.min_positive_rate > speakers)
-        throw std::invalid_argument("invalid Sortformer speaker cache scoring");
+        throw Error("invalid Sortformer speaker cache scoring");
     auto& x = *impl_;
     x.scoring = scoring;
     CUDA_CHECK(cudaMalloc(&x.device,sizeof(Buffers)));
@@ -169,7 +168,7 @@ void SpeakerCache::update(const float* embeddings, const float* native, const fl
                           int window, int left, int right, cudaStream_t stream) {
     if (left < 0 || left > 1 || right < 0 || right > 1 || window < left + right ||
         window > capacity + left + right || !embeddings || !native || !silence)
-        throw std::invalid_argument("invalid Sortformer cache window");
+        throw Error("invalid Sortformer cache window");
     int emitted = window - left - right;
     if (!emitted) return;
     auto& x = *impl_;
