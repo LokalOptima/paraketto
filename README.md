@@ -163,10 +163,10 @@ The benchmarks also use `wget`, Python 3.10+ and [uv](https://docs.astral.sh/uv/
 
 ### Build & run
 
-To build the `diarization` branch and transcribe a meeting with speaker labels, run:
+Build the CLI and transcribe a meeting with speaker labels:
 
 ```bash
-git clone --branch diarization --recurse-submodules https://github.com/LokalOptima/paraketto.git
+git clone --recurse-submodules https://github.com/LokalOptima/paraketto.git
 cd paraketto
 make paraketto.cuda
 ./paraketto.cuda --diarize /path/to/meeting.wav > meeting.txt

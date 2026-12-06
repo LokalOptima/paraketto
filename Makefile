@@ -79,13 +79,15 @@ weights-export: scripts/export_weights.py
 	uv run python scripts/export_weights.py
 
 # C++ / CUDA build
-src/kernels.o: src/kernels.cu src/kernels.h src/chunk_kernels.cuh src/chunk_decoder.h src/common.h
+CHUNK_HEADERS = src/chunk_decoder.h src/conformer.h src/model_defs.h src/timestamps.h
+
+src/kernels.o: src/kernels.cu src/kernels.h src/chunk_kernels.cuh $(CHUNK_HEADERS) src/common.h
 	$(NVCC) $(NVFLAGS) -arch=$(ARCH) -c $< -o $@
 
-src/chunk_decoder.o: src/chunk_decoder.cpp src/chunk_decoder.h src/conformer.h src/common.h src/model_defs.h src/kernels.h src/gemm.h src/timestamps.h src/vocab.h src/vocab_v3.h
+src/chunk_decoder.o: src/chunk_decoder.cpp $(CHUNK_HEADERS) src/common.h src/kernels.h src/gemm.h src/vocab.h src/vocab_v3.h
 	$(CXX) $(CUDA_CXXFLAGS) -c $< -o $@
 
-SHARED_HEADERS = src/chunk_decoder.h src/paraketto.h src/model_selection.h src/common.h src/wav.h src/audio_resample.h src/mel.h src/timestamps.h src/vocab.h src/server.h src/web_ui.h src/gpu_status.h
+SHARED_HEADERS = $(CHUNK_HEADERS) src/paraketto.h src/diarization.h src/model_selection.h src/common.h src/wav.h src/audio_resample.h src/mel.h src/vocab.h src/vocab_v3.h src/server.h src/web_ui.h src/gpu_status.h
 
 # Shared CUDA backend flags
 CUDA_CXXFLAGS = -std=c++17 -O3 -march=native -flto=auto -Wno-deprecated-declarations -I$(CUDA_HOME)/include -Ithird_party -Isrc
@@ -110,7 +112,7 @@ src/audio_resample_cuda.o: src/audio_resample_cuda.cu src/audio_resample.h src/c
 
 
 
-CONFORMER_DEPS = src/paraketto_cuda.cpp src/conformer.cpp src/conformer.h src/model_defs.h src/kernels.h src/gemm.h $(SHARED_HEADERS)
+CONFORMER_DEPS = src/paraketto_cuda.cpp src/conformer.cpp src/kernels.h src/gemm.h $(SHARED_HEADERS)
 
 DIAR_NATIVE = src/diarization/frontend.o src/diarization/sortformer_gguf.o \
     src/diarization/sortformer_window.o src/diarization/fp16_projection.o src/diarization/speaker_cache.o \
@@ -127,9 +129,9 @@ src/diarization/sortformer_gguf.o: src/diarization/sortformer_gguf.h
 src/diarization/fp16_projection.o: src/diarization/fp16_projection.h src/cutlass_nt.cuh | third_party/cutlass/include
 src/diarization/sortformer_window.o: src/diarization/sortformer_window.h src/diarization/sortformer_gguf.h src/diarization/q8_tensorcore.cuh src/diarization/sortformer_attention.cuh src/diarization/fp16_projection.h src/diarization/speaker_cache.h
 src/diarization/speaker_cache.o: src/diarization/speaker_cache.h
-src/diarization/session.o: src/diarization.h src/diarization/frontend.h src/diarization/sortformer_window.h src/diarization/speaker_cache.h
+src/diarization/session.o: src/diarization.h src/timestamps.h src/diarization/frontend.h src/diarization/sortformer_window.h src/diarization/speaker_cache.h
 src/diarization/attribution.o: src/diarization.h src/timestamps.h
-src/diarization/meeting.o: src/diarization.h $(SHARED_HEADERS) src/conformer.h
+src/diarization/meeting.o: $(SHARED_HEADERS)
 
 # CUTLASS GEMM backend (default — no cuBLAS dependency, cudart only)
 src/cutlass_gemm.o: src/cutlass_gemm.cu src/cutlass_nt.cuh src/gemm.h src/kernels.h src/common.h | third_party/cutlass/include

@@ -104,7 +104,7 @@
   "Have you included short clips, long clips, silence, quiet speech, and multilingual input in regression checks?",
   "Have you verified that tests exercise the changed implementation rather than a mock, fallback, stale binary, or skipped GPU path?",
   "Have you checked that Make and CMake select the intended backend, architecture, and optimization settings?",
-  "Have you added build dependencies for changed headers or generated assets so incremental builds cannot silently use stale code?",
+  "Have you verified that changing a shared struct header or generated asset rebuilds every object and executable that includes it, even transitively?",
   "Have you tested sustained recording with the real ASR worker and desktop active, rather than relying solely on a mocked service soak?",
   "Have you verified that mel_normalize excludes the extra centered FFT frame from the statistics computed over n_valid frames?",
   "Have you verified that silence trimming subtracts exactly the number of omitted windows from the valid frame count passed to encode_gpu?",
@@ -175,6 +175,6 @@
   "Have you verified that a pageable host-to-device upload has completed on the GPU before a nonblocking CUDA stream reads its destination?",
   "Have you confirmed from a trace of the shipping entry point that its hot kernels use the accepted optimization and that the passes it replaces have disappeared?",
   "Have you verified that an interrupted model download leaves no partial weights at the filename used for cache hits?",
-  "Have you verified that the documented clone command fetches a published revision containing the CLI feature used in the quick start?",
+  "Will the quick-start clone and build fetch the documented CLI feature after the release branch is merged and the feature branch is deleted?",
   "Have you verified that the CLI exposes a single location option for the weights of all selected models?"
 ]
