@@ -1,6 +1,6 @@
 # Speaker accuracy on public meeting recordings
 
-The comparison uses identical Nemotron 3 Diarization Q8_0 weights and original 16 kHz audio across two implementations. The control is the released NeMo-Speech.cpp v0.3.1 CUDA executable with its `v3-offline` preset. The native harness calls `paraketto.cuda --model ultra --diarize --jsonl --diarize-weights GGUF` with `--diarize-precision q8` or `--diarize-precision fp16` explicitly. Both use the speaker turns and per-word candidates returned by the shipping CLI. Neither run receives the reference speaker count. [SDK release](https://github.com/NVIDIA/NeMo-Speech.cpp/releases/tag/v0.3.1)
+The comparison uses identical Nemotron 3 Diarization Q8_0 weights and original 16 kHz audio across two implementations. The control is the released NeMo-Speech.cpp v0.3.1 CUDA executable with its `v3-offline` preset. The native harness calls `paraketto.cuda --cache-dir DIR --diarize --jsonl` with `--diarize-precision q8` or `--diarize-precision fp16` explicitly. Both native runs use the speaker turns and per-word candidates returned by the shipping CLI. Neither run receives the reference speaker count. [SDK release](https://github.com/NVIDIA/NeMo-Speech.cpp/releases/tag/v0.3.1)
 
 Five full meetings are from Microsoft's NOTSOFAR-1 public evaluation set, version `240825.1_eval_full_with_GT`. Each uses the distant single-channel `sc_meetup_0/ch0.wav` recording. The first three, midpoint and last of 129 sorted meeting IDs were selected before inference. The first three meetings have the same four participants. The five meetings collectively contain ten distinct labeled speakers in three participant groups. The additional 60-second AMI EN2002d mix-headset excerpt and its reference come from the pinned SDK fixture. Its fourth participant speaks briefly. The AMI excerpt is scored separately. [NOTSOFAR evaluation files](https://huggingface.co/datasets/microsoft/NOTSOFAR/tree/ba8fd0f034ce185fe4d24f47e53b4b8194795f07/benchmark-datasets/eval_set/240825.1_eval_full_with_GT/MTG) · [AMI fixture provenance](https://github.com/NVIDIA/NeMo-Speech.cpp/tree/abb0523d8c9cd47737ebf0f6cbe389e5537ff0f8/test_files/diar)
 
@@ -48,9 +48,8 @@ make paraketto.cuda
 python3 tests/diarization/accuracy/prepare.py "$data"
 nvidia-smi
 python3 tests/diarization/accuracy/predict.py "$data" \
-    --sdk-cli "$NEMO_SPEECH_CLI" --gguf "$NEMOTRON_GGUF" \
-    --native-cli ./paraketto.cuda \
-    --ultra-weights "$PARAKETTO_ULTRA_WEIGHTS"
+    --cache-dir "${XDG_CACHE_HOME:-$HOME/.cache}/paraketto" \
+    --sdk-cli "$NEMO_SPEECH_CLI" --native-cli ./paraketto.cuda
 python3 tests/diarization/accuracy/score.py "$data" --models sdk native fp16 --out "$data/results.json"
 ```
 

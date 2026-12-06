@@ -3414,3 +3414,7 @@ The previous quick start cloned the default branch, which still shipped the olde
 ## 2026-12-06 — Select a model cache with one CLI option
 
 `--cache-dir DIR` uses that directory for transcription and diarization weights. Starting with an empty directory, plain transcription fetched Ultra and the next diarized run added only Nemotron. The full meeting transcript matched the reference byte for byte. `--weights` and `--diarize-weights` select individual files. The previous `--diarization-weights` and `--diarization-precision` spellings passed the same offline inference checks on CUTLASS and cuBLAS. [Model options](README.md#backends)
+
+## 2026-12-06 — Remove the per-file weight flags
+
+`--cache-dir` is now the sole CLI option for choosing where models live. The 87-minute meeting's readable transcript and JSONL each matched their saved outputs byte for byte. On two shorter clips, all three presets produced the same words with and without diarization on both CUDA backends. [Model options](README.md#backends)

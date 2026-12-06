@@ -10,11 +10,14 @@ import time
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    for name in ('cli','asr','diar','output'):
+    for name in ('cli','cache_dir','output'):
         parser.add_argument(name, type=Path)
     parser.add_argument('wavs', nargs='+', type=Path)
     parser.add_argument('--passes',type=int,default=3)
     args = parser.parse_args()
+    for filename in ('paraketto-ultra-fp16.bin', 'Nemotron-3-Diarization.q8_0.gguf'):
+        if not (args.cache_dir / filename).is_file():
+            parser.error(f'The timed run needs an existing {args.cache_dir / filename}')
     nvml = ctypes.CDLL('libnvidia-ml.so.1')
     if nvml.nvmlInit_v2(): raise RuntimeError('NVML init failed')
     gpu = ctypes.c_void_p()
@@ -33,8 +36,8 @@ def main():
             for wav in args.wavs:
                 modes = ['asr','joint'] if r%2==0 else ['joint','asr']
                 for mode in modes:
-                    command=[str(args.cli.resolve()),'--weights',str(args.asr)]
-                    if mode=='joint': command.extend(['--diarize','--jsonl','--diarize-weights',str(args.diar)])
+                    command=[str(args.cli.resolve()), '--model', 'ultra', '--cache-dir', str(args.cache_dir)]
+                    if mode=='joint': command.extend(['--diarize','--jsonl'])
                     command.append(str(wav))
                     base=peak=used()
                     start=time.perf_counter()

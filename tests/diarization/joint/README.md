@@ -22,17 +22,20 @@ Native graph execution with unlimited window submission slowed the matched ASR w
 
 ## Reproduce the timings
 
-Use the normal release CUDA build and set `asr`, `diar` and `wav` to the Ultra weights, v3-offline GGUF and meeting WAV. Use an otherwise idle GPU. The final arguments set the ASR chunk batch limit, in-flight diarization windows, one-chunk CPU lookahead, and which CUDA stream has high priority.
+Use the normal release CUDA build and set `wav` to the meeting WAV. Set `cache` to a directory containing both published weight files. Use an otherwise idle GPU. The final arguments set the ASR chunk batch limit, in-flight diarization windows, one-chunk CPU lookahead, and which CUDA stream has high priority.
 
 ```bash
 make scratch/diarization/native-joint paraketto.cuda
+cache="${XDG_CACHE_HOME:-$HOME/.cache}/paraketto"
+asr="$cache/paraketto-ultra-fp16.bin"
+diar="$cache/Nemotron-3-Diarization.q8_0.gguf"
 out=scratch/diarization/joint-acceptance
 mkdir -p "$out"
 nvidia-smi
 scratch/diarization/native-joint "$wav" "$asr" "$diar" "$out/fp16.csv" fp16 selected 52 2 1 diar
 scratch/diarization/native-joint "$wav" "$asr" "$diar" "$out/fp16-repeat.csv" fp16 selected-confirm 52 2 1 diar
 scratch/diarization/native-joint "$wav" "$asr" "$diar" "$out/q8.csv" q8 selected 52 2 1 diar
-python3 tests/diarization/joint/cold.py ./paraketto.cuda "$asr" "$diar" "$out/cold.csv" "$wav"
+python3 tests/diarization/joint/cold.py ./paraketto.cuda "$cache" "$out/cold.csv" "$wav"
 ```
 
 `selected` warms the models and alternates the order of four repetitions. `selected-confirm` reverses the initial order in a fresh process. `final` sweeps batch widths and CPU lookahead, and `tune` sweeps width, priority and the maximum number of windows in flight. `suite` exercises eager and CUDA Graph execution and queue depths 0, 1, 2 and 4. In all schedules each precision must match its serial reference for the complete transcript, sample times, turns and word labels. The SDK and independent public references supply the separate accuracy checks. [Public meeting evaluation](../accuracy/README.md)

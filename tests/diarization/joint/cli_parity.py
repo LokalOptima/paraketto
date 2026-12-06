@@ -10,20 +10,18 @@ import wave
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('cli',type=Path)
-    parser.add_argument('weights_directory',type=Path)
-    parser.add_argument('diarizer',type=Path)
+    parser.add_argument('cache_dir',type=Path)
     parser.add_argument('wavs',nargs='+',type=Path)
     args = parser.parse_args()
-    for model,file in [('v2','paraketto-fp16.bin'),('v3','paraketto-v3-fp16.bin'),('ultra','paraketto-ultra-fp16.bin')]:
-        options = [args.cli.resolve(),'--model',model,'--weights',args.weights_directory/file]
+    for model in ('v2', 'v3', 'ultra'):
+        options = [args.cli.resolve(), '--model', model, '--cache-dir', args.cache_dir]
         def run(extra):
             p = subprocess.run([*options,*extra,*args.wavs],text=True,capture_output=True)
             if p.returncode: raise RuntimeError(f'{model}: {p.stderr[-1200:]}')
             return p.stdout.splitlines()
         plain = run([])
-        diarization = ['--diarize', '--diarize-weights', args.diarizer]
-        labeled = [json.loads(row) for row in run(['--jsonl', *diarization])]
-        readable = run(diarization)
+        labeled = [json.loads(row) for row in run(['--diarize', '--jsonl'])]
+        readable = run(['--diarize'])
         if len(plain)!=len(args.wavs) or len(plain)!=len(labeled): raise RuntimeError('missing files')
         expected = []
         for path,text,record in zip(args.wavs,plain,labeled):

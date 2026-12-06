@@ -1,7 +1,7 @@
 // paraketto_cuda.cpp — CUDA runtime for Parakeet V2, V3, and Ultra
 //
 // Build: make paraketto.cuda
-// Usage: ./paraketto.cuda [--weights FILE] audio.wav
+// Usage: ./paraketto.cuda [--model v2|v3|ultra] [--cache-dir DIR] [--diarize] audio.wav
 
 #include <chrono>
 #include <cstdio>
@@ -83,9 +83,7 @@ static int run(int argc, char** argv) {
             "  --diarize                       Label speaker turns (S1, S2, ...)\n"
             "  --jsonl                         With --diarize, emit one JSON object per WAV with word timings\n"
             "\n"
-            "Advanced overrides\n"
-            "  --weights FILE                  Use a local transcription PRKT (optionally with --model)\n"
-            "  --diarize-weights FILE          Use a local Nemotron GGUF with --diarize\n"
+            "Advanced options\n"
             "  --diarize-precision fp16|q8     Projection precision for --diarize (default: fp16)\n"
             "  --warmup                        Benchmark file mode by running the first WAV before timing\n"
             "\n"
@@ -94,7 +92,7 @@ static int run(int argc, char** argv) {
             "  -h, --help                      Show this help\n"
             "\n"
             "Without --cache-dir, models are found beside the executable, then in\n"
-            "$XDG_CACHE_HOME/paraketto/ (default: ~/.cache/paraketto/). File overrides take precedence.\n",
+            "$XDG_CACHE_HOME/paraketto/ (default: ~/.cache/paraketto/).\n",
             argv[0], argv[0], BACKEND_NAME);
     };
 
@@ -105,10 +103,7 @@ static int run(int argc, char** argv) {
     bool diarize = false;
     bool jsonl = false;
     bool precision_set = false;
-    bool custom_weights = false;
-    bool explicit_model = false;
     const models::Preset* selected_model = &models::preset("ultra");
-    std::string weights_path, diarizer_path;
     std::vector<std::string> wav_files;
     bool server_mode = false;
     bool warmup = false;
@@ -125,18 +120,12 @@ static int run(int argc, char** argv) {
         if (arg == "--help" || arg == "-h") { usage(); return 0; }
         if (arg == "--model") {
             selected_model = &models::preset(value("v2, v3, or ultra"));
-            explicit_model = true;
         } else if (arg == "--cache-dir") {
             cache_directory = value("a directory path");
-        } else if (arg == "--weights") {
-            weights_path = value("a file path");
-            custom_weights = true;
         } else if (arg == "--diarize") {
             diarize = true;
         } else if (arg == "--jsonl") {
             jsonl = true;
-        } else if (arg == "--diarize-weights" || arg == "--diarization-weights") {
-            diarizer_path = value("a file path");
         } else if (arg == "--diarize-precision" || arg == "--diarization-precision") {
             std::string precision = value("fp16 or q8");
             if (precision == "q8") diarization_options.precision = DiarizationPrecision::q8;
@@ -165,7 +154,6 @@ static int run(int argc, char** argv) {
 
     if (jsonl && !diarize) throw Error("--jsonl requires --diarize");
     if (precision_set && !diarize) throw Error("--diarize-precision requires --diarize");
-    if (!diarizer_path.empty() && !diarize) throw Error("--diarize-weights requires --diarize");
     if (server_mode && diarize) {
         fprintf(stderr, "--diarize accepts WAV files in command-line mode.\n");
         return 1;
@@ -175,9 +163,6 @@ static int run(int argc, char** argv) {
         return 1;
     }
 
-    // Custom weights alone declare no checkpoint identity. V3 and Ultra have
-    // the same header; only an explicit preset can distinguish their labels.
-    if (custom_weights && !explicit_model) selected_model = nullptr;
     std::string executable_dir;
     if (cache_directory.empty()) {
         cache_directory = cache_dir();
@@ -186,30 +171,17 @@ static int run(int argc, char** argv) {
         if (error) executable = std::filesystem::absolute(argv[0]);
         executable_dir = executable.parent_path().string();
     }
-    if (selected_model)
-        weights_path = models::weights_path(*selected_model,
-            executable_dir, cache_directory, weights_path);
+    const auto weights_path = models::weights_path(selected_model->filename, executable_dir, cache_directory);
 
     using clk = std::chrono::high_resolution_clock;
     auto t_main_start = clk::now();
 
-    // Explicit weights are never downloaded or replaced.
-    if (!custom_weights) ensure_weights(weights_path, selected_model->filename, selected_model->sha256);
-    // Reject bad files and architecture mismatches before any CUDA context or
-    // background prefetch starts, including when --weights precedes --model.
-    try {
-        const int actual = models::read_architecture(weights_path);
-        if (selected_model) models::validate_architecture(*selected_model, actual);
-    } catch (const std::exception& e) {
-        fprintf(stderr, "%s\n", e.what());
-        return 1;
-    }
-
+    ensure_weights(weights_path, selected_model->filename, selected_model->sha256);
+    models::validate_architecture(*selected_model, models::read_architecture(weights_path));
+    std::string diarizer_path;
     if (diarize) {
-        if (diarizer_path.empty()) {
-            diarizer_path = models::weights_path(models::diarizer_filename, executable_dir, cache_directory);
-            ensure_weights(diarizer_path, models::diarizer_filename, models::diarizer_sha256);
-        }
+        diarizer_path = models::weights_path(models::diarizer_filename, executable_dir, cache_directory);
+        ensure_weights(diarizer_path, models::diarizer_filename, models::diarizer_sha256);
         if (!std::filesystem::is_regular_file(diarizer_path))
             throw Error("Cannot open diarization weights: " + diarizer_path);
     }
@@ -237,10 +209,7 @@ static int run(int argc, char** argv) {
 
     // Validate the file actually mapped by prefetch as well, in case it was
     // replaced between the small header read and the mapping.
-    if (selected_model) {
-        try { models::validate_architecture(*selected_model, prefetched.config.version); }
-        catch (const std::exception& e) { fprintf(stderr, "%s\n", e.what()); return 1; }
-    }
+    models::validate_architecture(*selected_model, prefetched.config.version);
 
     auto t_prefetch = clk::now();
 
@@ -281,7 +250,7 @@ static int run(int argc, char** argv) {
         };
         double weights_mb = file_size_mb(weights_path);
         int    version    = pipeline.weights.config.version;
-        const std::string model_label = models::label(selected_model, version);
+        const std::string model_label = selected_model->label;
         double startup_ms = ms(t_main_start, t_warmup_done);
         double vram_total_mb = vram_total / (1024.0 * 1024.0);
         double vram_free_mb  = vram_free  / (1024.0 * 1024.0);
@@ -303,7 +272,7 @@ static int run(int argc, char** argv) {
         char nb[64];
         std::string info = "{";
         info += "\"model\":\"" + json_escape(model_label) + "\",";
-        info += "\"model_preset\":\"" + std::string(selected_model ? selected_model->key : "custom") + "\",";
+        info += "\"model_preset\":\"" + std::string(selected_model->key) + "\",";
         info += "\"model_architecture\":\"v" + std::to_string(version) + "\",";
         info += "\"version\":" + std::to_string(version) + ",";
         info += "\"backend\":\"" + json_escape(BACKEND_NAME) + "\",";

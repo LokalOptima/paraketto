@@ -48,21 +48,12 @@ inline std::string download_url(const std::string& filename) {
 
 inline std::string weights_path(const std::string& filename,
                                 const std::string& executable_directory,
-                                const std::string& cache_directory,
-                                const std::string& override_path = {}) {
-    if (!override_path.empty()) return override_path;
+                                const std::string& cache_directory) {
     const auto beside = std::filesystem::path(executable_directory) / filename;
     std::error_code error;
     if (!executable_directory.empty() && std::filesystem::is_regular_file(beside, error))
         return beside.string();
     return (std::filesystem::path(cache_directory) / filename).string();
-}
-
-inline std::string weights_path(const Preset& selected,
-                                const std::string& executable_directory,
-                                const std::string& cache_directory,
-                                const std::string& override_path = {}) {
-    return weights_path(selected.filename, executable_directory, cache_directory, override_path);
 }
 
 inline int read_architecture(const std::string& path) {
@@ -102,13 +93,6 @@ inline void validate_architecture(const Preset& selected, int actual) {
         throw std::runtime_error(std::string("Model ") + selected.key +
             " requires architecture v" + std::to_string(selected.architecture_version) +
             ", but weights have architecture v" + std::to_string(actual));
-}
-
-inline std::string label(const Preset* selected, int actual) {
-    if (selected) return selected->label;
-    if (actual == 2 || actual == 3)
-        return "Parakeet V" + std::to_string(actual) + " (custom weights)";
-    return "Parakeet (custom weights)";
 }
 
 } // namespace paraketto::models

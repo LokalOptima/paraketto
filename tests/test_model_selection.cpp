@@ -52,6 +52,9 @@ static void test_presets() {
     require(std::string(v2.filename) == "paraketto-fp16.bin", "V2 filename");
     require(std::string(v3.filename) == "paraketto-v3-fp16.bin", "V3 filename");
     require(std::string(ultra.filename) == "paraketto-ultra-fp16.bin", "Ultra filename");
+    require(std::string(v2.label) == "Parakeet V2", "V2 label");
+    require(std::string(v3.label) == "Parakeet V3", "V3 label");
+    require(std::string(ultra.label) == "Parakeet Ultra", "Ultra label");
     for (const auto* model : {&v2, &v3, &ultra})
         require(std::string(model->sha256).size() == 64, "published preset SHA-256");
     for (const std::string bad : {"", "v1", "4", "ULTRA", "custom"})
@@ -67,26 +70,23 @@ static void test_resolution(const fs::path& root) {
         const auto& model = preset(key);
         const auto local_file = executable / model.filename;
         const auto cache_file = cache / model.filename;
-        require(weights_path(model, executable, cache) == cache_file.string(),
+        require(weights_path(model.filename, executable, cache) == cache_file.string(),
                 "missing preset should resolve to cache preparation target");
         write_header(cache_file, model.architecture_version);
-        require(weights_path(model, executable, cache) == cache_file.string(),
+        require(weights_path(model.filename, executable, cache) == cache_file.string(),
                 "existing cached preset should resolve");
         write_header(local_file, model.architecture_version);
-        require(weights_path(model, executable, cache) == local_file.string(),
+        require(weights_path(model.filename, executable, cache) == local_file.string(),
                 "beside-executable preset should precede cache");
-        const std::string explicit_path = "relative/custom file.bin";
-        require(weights_path(model, executable, cache, explicit_path) == explicit_path,
-                "explicit override must be preserved without existence checks");
         fs::remove(local_file);
         fs::create_directory(local_file);
-        require(weights_path(model, executable, cache) == cache_file.string(),
+        require(weights_path(model.filename, executable, cache) == cache_file.string(),
                 "directory must not shadow a valid cache file");
         fs::remove(local_file);
         fs::create_symlink(cache_file, local_file);
-        require(weights_path(model, executable, cache) == local_file.string(),
+        require(weights_path(model.filename, executable, cache) == local_file.string(),
                 "symlink to prepared regular weights should resolve");
-        require(weights_path(model, "", cache) == cache_file.string(),
+        require(weights_path(model.filename, "", cache) == cache_file.string(),
                 "empty executable directory must not search the working directory");
     }
 }
@@ -121,22 +121,12 @@ static void test_headers(const fs::path& root) {
     rejects([&] { (void)read_architecture(file); }, "FIFO accepted or blocked");
 }
 
-static void test_identity() {
-    require(label(&preset("ultra"), 3) == "Parakeet Ultra", "declared Ultra label");
-    require(label(&preset("v3"), 3) == "Parakeet V3", "declared V3 label");
-    require(label(nullptr, 3) == "Parakeet V3 (custom weights)",
-            "custom V3 must not be identified as Ultra");
-    require(label(nullptr, 2) == "Parakeet V2 (custom weights)", "custom V2 label");
-    require(label(nullptr, 0) == "Parakeet (custom weights)", "unavailable header label");
-}
-
 int main() {
     try {
         TemporaryDirectory temporary;
         test_presets();
         test_resolution(temporary.path);
         test_headers(temporary.path);
-        test_identity();
         std::puts("model selection: preset, path, header, and identity tests passed");
         return 0;
     } catch (const std::exception& error) {

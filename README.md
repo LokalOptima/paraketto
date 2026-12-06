@@ -101,7 +101,7 @@ By default the CLI looks beside the executable, then in `$XDG_CACHE_HOME/paraket
 
 `--cache-dir DIR` uses that exact directory for both models. It reuses files with their published names and downloads only missing models needed for the command. For a persistent user cache, set `XDG_CACHE_HOME` to the parent of the `paraketto/` directory.
 
-For a custom filename, `--weights FILE` overrides just the transcription file and `--diarize-weights FILE` overrides just the diarizer. Explicit files take precedence over `--cache-dir`. With only `--weights`, Paraketto detects the architecture and reports the checkpoint as custom. Adding `--model` checks the preset's architecture.
+To test a local checkpoint, place it in a separate cache directory under the filename for its preset. A symlink works. The diarizer uses `Nemotron-3-Diarization.q8_0.gguf` in the same directory.
 
 On first use the CLI downloads the selected weights from a pinned revision of our Hugging Face model repo. It verifies the SHA-256 before caching the file. [Runtime weights](https://huggingface.co/localoptima/paraketto/tree/main)
 
@@ -283,8 +283,7 @@ The converter checks the configuration, every tensor shape, and the vocabulary;
 transposes linear weights; folds convolution batch normalization; and reorders
 the LSTM gates. It needs no PyTorch or NeMo. Output is approximately 1.25 GB.
 The preset is reported as Ultra and the architecture as V3. The binary header
-verifies architecture compatibility; it cannot distinguish Ultra from another
-V3 checkpoint. An explicit weights override remains the caller's choice.
+verifies architecture compatibility. Ultra and V3 share the same header layout.
 
 Ultra uses our existing decoder and silence-based long-audio chunking. Its
 auxiliary VAD head is not imported, so this does not reproduce Photon's exact
@@ -329,7 +328,7 @@ WER uses the HF Open ASR Leaderboard normalizer with `num2words` expansion.
 ```bash
 ./paraketto.cuda audio.wav               # single file
 ./paraketto.cuda *.wav                   # multiple files
-./paraketto.cuda --weights FILE audio.wav  # custom weights path
+./paraketto.cuda --diarize meeting.wav    # speaker-labeled transcript
 ```
 
 ### Server mode
@@ -392,7 +391,7 @@ A full GPU is always `cudaErrorMemoryAllocation` ("out of memory"), whether ther
 
 - `GET /` — web UI (microphone recording + file upload; shows the running model/backend)
 - `GET /health` — returns `{"status":"ok"}`
-- `GET /info` — model name, `model_preset` (`v2`, `v3`, `ultra`, or `custom`), `model_architecture` (`v2` or `v3`), numeric architecture `version`, backend (CUTLASS FP16/cuBLAS FP16), weights path, device and startup timing
+- `GET /info` — model name, `model_preset` (`v2`, `v3`, or `ultra`), `model_architecture` (`v2` or `v3`), numeric architecture `version`, backend (CUTLASS FP16/cuBLAS FP16), weights path, device and startup timing
 - `GET /status` — readiness, server PID, live server-process and device-wide VRAM (NVML; unavailable values are omitted or `null`)
 - `POST /transcribe` — multipart `file` upload, returns `{"text":"...","audio_duration_s":...,"inference_time_s":...}`
 - `POST /shutdown` — gracefully stops the server

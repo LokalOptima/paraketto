@@ -32,13 +32,12 @@ Compilation is CPU-only and always safe.
   `src/model_selection.h`. It defaults to Ultra. Lookup prefers
   the preset filename beside the executable, then the XDG user cache. An explicit
   `--cache-dir DIR` searches and downloads directly in DIR for both model types.
-  `--weights` overrides the path; without an explicit `--model` it means custom
-  weights with architecture auto-detection. Explicit presets verify the header.
+  Use the published filenames in that directory. The CLI checks the transcription
+  header against the selected preset's architecture.
 - The CLI downloads V2, V3, Ultra, and the optional Nemotron diarizer from a pinned
   revision of the `localoptima/paraketto` Hugging Face repo, verifying each SHA-256
   before caching it. `scripts/export_ultra_weights.py` reproduces the Ultra binary.
-  `--diarize-weights FILE` overrides the GGUF path. Diarizer options use the
-  `--diarize-` prefix and require `--diarize`.
+  `--diarize` adds the Nemotron GGUF to the requested models.
   Binary formats are versioned — `make check-weights` validates the V2 benchmark weights;
   `scripts/repack_weights.py` migrates old files.
 - Benchmark data: `make download-data` (English) / `make download-data-v3` (de/it/fr FLEURS)

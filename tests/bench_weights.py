@@ -13,8 +13,10 @@ test. The JSON retains references and hypotheses for inspection.
 import argparse
 import hashlib
 import json
+from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import requests
 from jiwer import wer
@@ -38,16 +40,26 @@ def checksum(path):
     return digest.hexdigest()
 
 
+@contextmanager
+def weight_server(binary, weights, port):
+    with TemporaryDirectory(prefix="paraketto-bench-") as directory:
+        # A cache per run lets the benchmark compare arbitrary V3-compatible exports.
+        preset = "ultra" if weights.name == "paraketto-ultra-fp16.bin" else "v3"
+        path = Path(directory) / f"paraketto-{preset}-fp16.bin"
+        path.symlink_to(weights.resolve(strict=True))
+        cmd = [str(binary), "--model", preset, "--cache-dir", directory, "--server", f"127.0.0.1:{port}"]
+        with server_process(cmd, port) as url:
+            yield url, path
+
+
 def benchmark(binary, weights, datasets, port):
     result = {"weights": str(weights), "sha256": checksum(weights), "datasets": [],
               "binary": str(binary), "binary_sha256": checksum(binary)}
-    cmd = [str(binary), "--model", "v3", "--weights", str(weights),
-           "--server", f"127.0.0.1:{port}"]
-    with server_process(cmd, port) as url, requests.Session() as session:
+    with weight_server(binary, weights, port) as (url, cached_weights), requests.Session() as session:
         response = session.get(f"{url}/info", timeout=10)
         response.raise_for_status()
         result["server"] = response.json()
-        if result["server"].get("weights") != str(weights):
+        if result["server"].get("weights") != str(cached_weights):
             raise RuntimeError("Benchmark connected to a server with different weights")
 
         def transcribe(path):
