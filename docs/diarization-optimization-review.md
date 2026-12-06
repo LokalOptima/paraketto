@@ -17,6 +17,8 @@ All eight planned experiments and integration steps are complete on `diarization
 | 7. Accuracy, latency and memory | Scored five NOTSOFAR meetings and one AMI excerpt, cross-checked DER with NIST, and measured short, ten-minute and full-meeting warm latency, fresh-process wall time and memory. [Accuracy](../tests/diarization/accuracy/README.md) · [Timing](../tests/diarization/joint/README.md) |
 | 8. Library and CLI | `transcribe_meeting` and `--diarize GGUF` expose text, turns, word spans and candidate IDs; V2, V3 and Ultra reproduced their plain transcript on both ASR backends at all three lengths. [Usage](../README.md#speaker-labeled-meeting-transcripts) |
 
+A follow-up reconciled the CUDA 12.9 window benchmark with the CUDA 13.1 production profile. At 530 rows, stock Q8 took 4.57 ms in the former and 6.06 ms in the latter. An experimental CUDA 13.1 launch hint eliminated Q8 spills, reached 4.41 ms and produced the identical speaker-labeled meeting in 2.674 s. Production FP16 remains the fastest measured joint policy at 2.645 s. [Matched kernel and wall timings](../tests/diarization/joint/steady-timing.md)
+
 If the remaining latency gap warrants another iteration, profile ASR encoder throughput under the final concurrent schedule and measure joint wall time against the 2.029 s standalone baseline. For accuracy on the user's own meetings, a small hand-labeled sample of interruptions and overlaps would give a direct word-speaker score. The current public evaluation supplies a broader baseline.
 
 ## Earlier SDK experiments

@@ -29,6 +29,25 @@ def overlap(asr, diar):
     return duration(union(asr)) + duration(union(diar)) - duration(union(asr + diar))
 
 
+def projection_kind(name, symbol):
+    if name.startswith("skq8_quant"):
+        return "q8_activation_quantization"
+    elif name.startswith("skq8_gemm"):
+        return "q8_matrix_product_with_scales_bias"
+    elif name == "skq8_reduce_splitk":
+        return "q8_separate_split_reduction"
+    elif name == "to_half":
+        return "fp16_activation_cast"
+    elif name == "from_half":
+        return "fp16_output_cast_and_bias"
+    elif "cutlass::Kernel<" in symbol:
+        return "fp16_cutlass_matrix_product"
+    elif name.startswith("skq8_"):
+        raise ValueError(f"unclassified Q8 projection kernel {name}")
+    else:
+        return "other_diarization_kernels"
+
+
 def projection_stages(db, diar_streams):
     # Sorting by start identifies each original Sortformer window, even while
     # ASR runs. The first and last window have different cache/context shapes.
@@ -48,22 +67,7 @@ def projection_stages(db, diar_streams):
             raise ValueError(f"{name} preceded the first diarization window")
         if name == "head_linear":
             windows[-1]["head_tiles"].add(gy)
-        if name.startswith("skq8_quant"):
-            kind = "q8_activation_quantization"
-        elif name.startswith("skq8_gemm"):
-            kind = "q8_matrix_product_with_scales_bias"
-        elif name == "skq8_reduce_splitk":
-            kind = "q8_separate_split_reduction"
-        elif name == "to_half":
-            kind = "fp16_activation_cast"
-        elif name == "from_half":
-            kind = "fp16_output_cast_and_bias"
-        elif "cutlass::Kernel<" in symbol:
-            kind = "fp16_cutlass_matrix_product"
-        elif name.startswith("skq8_"):
-            raise ValueError(f"unclassified Q8 projection kernel {name}")
-        else:
-            kind = "other_diarization_kernels"
+        kind = projection_kind(name, symbol)
         windows[-1]["events"].append((kind, end - start))
 
     def summarize(selected):

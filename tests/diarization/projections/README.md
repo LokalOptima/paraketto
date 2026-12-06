@@ -47,6 +47,8 @@ The CSV files record four trials per case for each of two fresh processes. The J
 
 `SortformerWindow` accepts `SortformerProjection::cutlass_fp16` for the four projections in every transformer layer. The stack and speaker projection retain Q8, so the two variants use identical stacked embeddings. Inputs are the exact mel and cache tensors captured from the released SDK. Within a window, the candidate’s own outputs feed every subsequent layer. Each measured trial replays a complete captured window four times on one stream and optionally runs one unchanged Paraketto Ultra encoder pass on another. An untimed eager pass supplies the per-backend reference for byte-level checks after every graph trial. The native test needs no SDK libraries at run time.
 
+The historical table below used the CUDA 12.9 fixture build for the native window. Production used CUDA 13.1 on this machine. A same-input replay on the production build took 6.06 ms for Q8 and 4.25 ms for FP16 without tracing. `build_window.sh` now links the engine’s window objects directly. [Matched build, kernel and wall timings](../joint/steady-timing.md)
+
 The table uses the native register-tiled attention, corrected RoPE and tuned in-register Q8 reduction on the private meeting. It averages the two independent process medians, with four paired trials per process.
 
 | Native model input | Q8 solo ms/window | FP16 solo ms/window | Q8 4 windows + encoder ms | FP16 4 windows + encoder ms |

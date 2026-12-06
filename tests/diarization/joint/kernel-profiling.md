@@ -30,6 +30,8 @@ Q8 activation quantization occupied 5.16 ms (3.1% of isolated Q8 kernel time). T
 
 A trace of the earlier Q8 implementation exposed a separate split-K reduction. At decoder width two during concurrent ASR it used 58.49 ms over 3,654 calls, with another 34.94 ms in activation quantization. The selected Q8 code vectorizes quantization and performs the ordered reduction inside the matrix product. The earlier capture had a different ASR schedule and inter-branch contention. The JSON contains all input-window and steady-window totals for each capture. [Kernel results](../results/native-kernel-traces.json)
 
+The archived session profile used CUDA 13.1. The original captured-window microbenchmark used CUDA 12.9. Compare the same build and model scope when relating kernel sums to wall time. [Same-run accounting and compiler diagnosis](steady-timing.md)
+
 ## Reproduce
 
 From the repository root, provide 16 kHz audio and the two local weight files. Each capture requires a fresh output prefix. To collect an isolated run, replace `profile` with `profile-diar`. Repeat each command with `q8` or `fp16` and its own prefix.

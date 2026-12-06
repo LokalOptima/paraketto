@@ -3382,3 +3382,7 @@ Ran the released SDK and both production CLI precisions on five public distant-m
 ## 2026-12-06 — Final native meeting schedule and end-to-end timing
 
 Archived 364 unprofiled scheduler trials across development revisions, 18 cold-file measurements, and concurrent and isolated Nsight traces. Across eight final full-meeting trials, native FP16 delivered the structured result in 2.645 s against 2.029 s for equally batched Ultra alone. Tuned Q8 took 2.988 s joint. The original stereo WAV took 3.346 s with speakers in the normal CLI versus 3.750 s with its existing plain scalar decoder. On a ten-minute excerpt, 85.82% of FP16 diarizer GPU kernel time overlapped ASR. The latency target of complete overlap remains 0.616 s away. [Eight-step decision record](docs/diarization-optimization-review.md) · [Measured configurations and reproduction](tests/diarization/joint/README.md)
+
+## 2026-12-06 — Reconcile CUDA toolchains in Sortformer timing
+
+The full-window benchmark resolved CUDA to 12.9, while the production build and kernel trace used 13.1. The benchmark now links the production objects. On the identical 530-row input, unprofiled Q8 took 4.57 ms with 12.9 and 6.06 ms with 13.1. FP16 took 4.23 and 4.25 ms. A scratch 13.1 register-allocation control eliminated the compiler-reported Q8 spills, reached 4.41 ms, and returned byte-identical complete meeting JSON in 2.674 s. The shipping FP16 meeting result remains 2.645 s. [Same-run kernel and wall time, traces and reproduction](tests/diarization/joint/steady-timing.md)

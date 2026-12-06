@@ -150,7 +150,7 @@
   "Have you verified that retrying Resume after a failed pause-boundary persistence operation saves that boundary before microphone acquisition restarts?",
   "Have you verified that service restart never schedules transcription beyond the last durably recovered audio sample?",
   "Have you verified that changing Make's ARCH setting invalidates CUDA object files compiled for the previous architecture?",
-  "Have you verified that performance comparisons between Make and CMake binaries use equivalent compiler optimization settings?",
+  "When using a kernel benchmark to explain production latency, have you verified that it links the production GPU objects or matches their CUDA compiler version, target architecture and optimization flags?",
   "Have you verified that each CUDA binary contains device code compatible with the GPU selected through CUDA_VISIBLE_DEVICES?",
   "Have you verified that bench_regression.py checks the responding server's PID against the subprocess it launched before collecting measurements?",
   "Have you verified that bench_pipeline.py stops the publication timer only when the publication's complete flag is true?",

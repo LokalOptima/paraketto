@@ -26,7 +26,7 @@ On the validation RTX 5070 Ti, all 13 full-window fixtures had bit-identical cac
 
 ## Native kernel comparisons
 
-Isolated warm CUDA Graph times on the RTX 5070 Ti include all 31 layers, the input projection and the output head. Each A/B comparison used ABBA process order, five warm-up replays and nine groups of eight timed replays per shape. Each cell below averages the two run medians. [Raw measurements](../results/native-window-fusions.csv)
+Isolated warm CUDA Graph times from the CUDA 12.9 benchmark build on the RTX 5070 Ti include all 31 layers, the input projection and the output head. Each A/B comparison used ABBA process order, five warm-up replays and nine groups of eight timed replays per shape. Each cell below averages the two run medians. [Raw measurements](../results/native-window-fusions.csv)
 
 | Native Q8 path | First window | Steady window | Partial final window |
 | --- | ---: | ---: | ---: |
@@ -35,3 +35,5 @@ Isolated warm CUDA Graph times on the RTX 5070 Ti include all 31 layers, the inp
 | Fused attention, vectorized Q8 quantization and register-local split-K | 2.860 ms | 4.568 ms | 3.805 ms |
 
 The fused attention reproduced SDK intermediate values through the final Transformer block on the first private fixture. The Q8 kernel change preserved all 365,376 previously validated native posteriors bit-for-bit across 13 private and held-out windows, including caller inputs offset by one float. On the steady 530-row window it removed the separate output-plane workspace (formerly reserved for four 2048-wide planes, 16.56 MiB) and all standalone split-K reductions.
+
+The production CUDA 13.1 build generated different Q8 machine code. [Same-source compiler comparison](../joint/steady-timing.md)
