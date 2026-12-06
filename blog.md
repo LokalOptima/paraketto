@@ -3342,3 +3342,7 @@ The CPU now prepares the next chunk’s silence map and windowed frames after th
 ## 2026-12-06 — GPU-resident Sortformer speaker cache
 
 Implemented offline cache updates with stable per-speaker and global top-k selection and model-provided silence embeddings. All 24 GPU states matched the pinned SDK’s CPU algorithm element for element, including score ties, disabled rows, first compression, steady windows, tails and reset. The host can count active rows and schedule the next window without inspecting any speaker probabilities. [Differential test](tests/diarization/state/README.md)
+
+## 2026-12-06 — Native CUDA Nemotron features
+
+All 66,963,328 raw mel values matched the reference CPU frontend on the full meeting, including irregular streaming boundaries, and all 1,380 downstream speaker turns matched. With the native frontend feeding the SDK, warmed diarization took 1.778–1.780 s versus 3.697–3.731 s with its single-worker CPU frontend. Two compatible filterbanks can reuse a power spectrum, though the tested ASR frontend uses different arithmetic and frame centers. [Frontend implementation and timings](tests/diarization/frontend/README.md)
