@@ -112,6 +112,10 @@ src/audio_resample_cuda.o: src/audio_resample_cuda.cu src/audio_resample.h src/c
 
 CONFORMER_DEPS = src/paraketto_cuda.cpp src/conformer.cpp src/conformer.h src/model_defs.h src/kernels.h src/gemm.h $(SHARED_HEADERS)
 
+DIAR_NATIVE = src/diarization/frontend.o src/diarization/sortformer_gguf.o \
+    src/diarization/sortformer_window.o src/diarization/fp16_projection.o src/diarization/speaker_cache.o \
+    src/diarization/session.o src/diarization/attribution.o src/diarization/meeting.o
+
 src/diarization/%.o: src/diarization/%.cu src/common.h
 	$(NVCC) $(NVFLAGS) -arch=$(ARCH) $(CUTLASS_INC) -c $< -o $@
 
@@ -123,20 +127,23 @@ src/diarization/sortformer_gguf.o: src/diarization/sortformer_gguf.h
 src/diarization/fp16_projection.o: src/diarization/fp16_projection.h src/cutlass_nt.cuh | third_party/cutlass/include
 src/diarization/sortformer_window.o: src/diarization/sortformer_window.h src/diarization/sortformer_gguf.h src/diarization/q8_tensorcore.cuh src/diarization/sortformer_attention.cuh src/diarization/fp16_projection.h src/diarization/speaker_cache.h
 src/diarization/speaker_cache.o: src/diarization/speaker_cache.h
+src/diarization/session.o: src/diarization.h src/diarization/frontend.h src/diarization/sortformer_window.h src/diarization/speaker_cache.h
+src/diarization/attribution.o: src/diarization.h src/timestamps.h
+src/diarization/meeting.o: src/diarization.h $(SHARED_HEADERS) src/conformer.h
 
 # CUTLASS GEMM backend (default — no cuBLAS dependency, cudart only)
 src/cutlass_gemm.o: src/cutlass_gemm.cu src/cutlass_nt.cuh src/gemm.h src/kernels.h src/common.h | third_party/cutlass/include
 	$(NVCC) $(NVFLAGS) -arch=$(ARCH) $(CUTLASS_INC) -c $< -o $@
 
-paraketto.cuda: $(CONFORMER_DEPS) src/chunk_decoder.o src/weights.o src/kernels.o src/cutlass_gemm.o src/audio_resample.o $(AUDIO_GPU)
-	$(CXX) $(CUDA_CXXFLAGS) -DBACKEND_NAME='"CUTLASS FP16"' src/paraketto_cuda.cpp src/conformer.cpp src/chunk_decoder.o src/weights.o src/kernels.o src/cutlass_gemm.o src/audio_resample.o $(AUDIO_GPU) $(CUDA_LDFLAGS) $(AUDIO_LIBS) -o $@
+paraketto.cuda: $(DIAR_NATIVE) $(CONFORMER_DEPS) src/chunk_decoder.o src/weights.o src/kernels.o src/cutlass_gemm.o src/audio_resample.o $(AUDIO_GPU)
+	$(CXX) $(CUDA_CXXFLAGS) -DBACKEND_NAME='"CUTLASS FP16"' src/paraketto_cuda.cpp src/conformer.cpp $(DIAR_NATIVE) src/chunk_decoder.o src/weights.o src/kernels.o src/cutlass_gemm.o src/audio_resample.o $(AUDIO_GPU) $(CUDA_LDFLAGS) $(AUDIO_LIBS) -o $@
 
 # cuBLAS GEMM backend (faster on some shapes, requires libcublas)
 src/cublas_gemm.o: src/cublas_gemm.cu src/gemm.h src/kernels.h src/common.h
 	$(NVCC) $(NVFLAGS) -arch=$(ARCH) -c $< -o $@
 
-paraketto.cublas: $(CONFORMER_DEPS) src/chunk_decoder.o src/weights.o src/kernels.o src/cublas_gemm.o src/audio_resample.o $(AUDIO_GPU)
-	$(CXX) $(CUDA_CXXFLAGS) -DBACKEND_NAME='"cuBLAS FP16"' src/paraketto_cuda.cpp src/conformer.cpp src/chunk_decoder.o src/weights.o src/kernels.o src/cublas_gemm.o src/audio_resample.o $(AUDIO_GPU) $(CUDA_LDFLAGS) $(AUDIO_LIBS) -lcublas -lcublasLt -o $@
+paraketto.cublas: $(DIAR_NATIVE) $(CONFORMER_DEPS) src/chunk_decoder.o src/weights.o src/kernels.o src/cublas_gemm.o src/audio_resample.o $(AUDIO_GPU)
+	$(CXX) $(CUDA_CXXFLAGS) -DBACKEND_NAME='"cuBLAS FP16"' src/paraketto_cuda.cpp src/conformer.cpp $(DIAR_NATIVE) src/chunk_decoder.o src/weights.o src/kernels.o src/cublas_gemm.o src/audio_resample.o $(AUDIO_GPU) $(CUDA_LDFLAGS) $(AUDIO_LIBS) -lcublas -lcublasLt -o $@
 
 # Convert existing weight files to current format (run once after updating)
 repack: $(WEIGHTS)
@@ -165,7 +172,7 @@ scratch/test_cublas_fallback: tests/test_cublas_fallback.cpp src/cublas_gemm.o s
 clean:
 	rm -f paraketto.cuda paraketto.cublas
 	rm -f bench_ff2 bench_gemm bench_splitk bench_tiles
-	rm -f src/*.o
+	rm -f src/*.o src/diarization/*.o
 	rm -f scratch/test_cublas_fallback scratch/test_model_selection
 	rm -f scratch/test_audio_resample scratch/dump_audio scratch/bench_audio_resample scratch/bench_audio_dispatch
 
@@ -227,3 +234,15 @@ $(DIAR_BUILD)/bench: $(DIAR_TEST)/bench.cpp $(DIAR_TEST)/q8/fingerprint.h $(DIAR
 	$(CXX) $(CUDA_CXXFLAGS) -I"$(NEMO_SDK)/include" $< src/conformer.cpp $(filter %.o,$^) \
 	    -L$(@D) -l:hooks.so -L"$(NEMO_SDK)/lib" -lnemo_speech_asr_c -Wl,-rpath-link,"$(NEMO_SDK)/lib" \
 	    -Wl,-rpath,'$$ORIGIN' $(CUDA_LDFLAGS) $(AUDIO_LIBS) -o $@
+
+$(DIAR_BUILD)/native-joint: $(DIAR_TEST)/joint/bench.cpp $(DIAR_NATIVE) $(CONFORMER_DEPS) src/chunk_decoder.o src/kernels.o src/cutlass_gemm.o src/weights.o src/audio_resample.o $(AUDIO_GPU)
+	@mkdir -p $(@D)
+	$(CXX) $(CUDA_CXXFLAGS) $< src/conformer.cpp $(filter %.o,$^) $(CUDA_LDFLAGS) $(AUDIO_LIBS) -o $@
+
+.PHONY: test-diarization-attribution
+test-diarization-attribution: scratch/test_diarization_attribution
+	./scratch/test_diarization_attribution
+
+scratch/test_diarization_attribution: tests/test_diarization_attribution.cpp src/diarization/attribution.cpp src/diarization.h src/timestamps.h
+	@mkdir -p $(@D)
+	$(CXX) -std=c++17 -O2 -Isrc $(filter %.cpp,$^) -o $@

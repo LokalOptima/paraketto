@@ -20,6 +20,7 @@
 #include <cuda_runtime.h>
 #include <cuda_fp16.h>
 #include "paraketto.h"
+#include "diarization.h"
 #include "server.h"
 #include "gpu_status.h"
 #include "model_selection.h"
@@ -53,6 +54,8 @@ static int run(int argc, char** argv) {
             "                             v3 and ultra are multilingual (V3 architecture)\n"
             "  --weights FILE             Explicit weights; without --model, detect architecture\n"
             "                             Default: beside executable, then ~/.cache/paraketto/\n"
+            "  --diarize GGUF             Write one JSON transcript per WAV with speaker turns and word labels\n"
+            "  --diarization-precision q8|fp16   Projection precision for --diarize\n"
             "  --server [[host]:port]     Start HTTP server [default: 0.0.0.0:8080]\n"
             "  -h, --help                 Show this help\n",
             argv[0]);
@@ -61,10 +64,12 @@ static int run(int argc, char** argv) {
     if (argc < 2) { usage(); return 1; }
 
     std::string dir = cache_dir();
+    DiarizationOptions diarization_options;
+    bool precision_set = false;
     bool custom_weights = false;
     bool explicit_model = false;
     const models::Preset* selected_model = &models::preset("v2");
-    std::string weights_path;
+    std::string weights_path, diarizer_path;
     std::vector<std::string> wav_files;
     bool server_mode = false;
     bool warmup = false;
@@ -89,6 +94,18 @@ static int run(int argc, char** argv) {
             }
             weights_path = argv[++i];
             custom_weights = true;
+        } else if (arg == "--diarize") {
+            if (i + 1 >= argc || !argv[i+1][0] || argv[i+1][0] == '-') {
+                fprintf(stderr, "--diarize requires the Nemotron 3 Diarization GGUF path.\n");
+                return 1;
+            }
+            diarizer_path = argv[++i];
+        } else if (arg == "--diarization-precision") {
+            std::string precision = i + 1 < argc ? argv[++i] : "";
+            if (precision == "q8") diarization_options.precision = DiarizationPrecision::q8;
+            else if (precision == "fp16") diarization_options.precision = DiarizationPrecision::fp16;
+            else throw Error("--diarization-precision requires q8 or fp16");
+            precision_set = true;
         } else if (arg == "--warmup") {
             warmup = true;
         } else if (arg == "--server") {
@@ -109,6 +126,11 @@ static int run(int argc, char** argv) {
         }
     }
 
+    if (precision_set && diarizer_path.empty()) throw Error("--diarization-precision requires --diarize");
+    if (server_mode && !diarizer_path.empty()) {
+        fprintf(stderr, "--diarize accepts WAV files in command-line mode.\n");
+        return 1;
+    }
     if (!server_mode && wav_files.empty()) {
         fprintf(stderr, "No WAV files specified.\n");
         return 1;
@@ -187,6 +209,8 @@ static int run(int argc, char** argv) {
 
     Pipeline pipeline;
     pipeline.init(std::move(prefetched));
+    std::unique_ptr<Diarizer> diarizer;
+    if (!diarizer_path.empty()) diarizer = std::make_unique<Diarizer>(diarizer_path,diarization_options);
     auto t_init_done = clk::now();
 
 
@@ -198,7 +222,8 @@ static int run(int argc, char** argv) {
 
     if (warmup && !server_mode) {
         WavData warmup_wav = read_wav(wav_files[0]);
-        pipeline.transcribe(warmup_wav.samples.data(), warmup_wav.samples.size());
+        if (diarizer) transcribe_meeting(pipeline,*diarizer,warmup_wav.samples.data(),warmup_wav.samples.size());
+        else pipeline.transcribe(warmup_wav.samples.data(), warmup_wav.samples.size());
     }
 
     if (server_mode) {
@@ -283,7 +308,9 @@ static int run(int argc, char** argv) {
             fprintf(stderr, "] %d/%d", i + 1, n);
             if (i + 1 == n) fputc('\n', stderr);
         };
-        std::string text = pipeline.transcribe(wav.samples.data(), wav.samples.size(), progress);
+        std::string text = diarizer
+            ? transcribe_meeting(pipeline,*diarizer,wav.samples.data(),wav.samples.size(),progress).json()
+            : pipeline.transcribe(wav.samples.data(),wav.samples.size(),progress);
         auto t1 = clk::now();
         double elapsed = std::chrono::duration<double>(t1 - t0).count();
 
@@ -304,7 +331,7 @@ static int run(int argc, char** argv) {
 int main(int argc, char** argv) {
     try {
         return run(argc, argv);
-    } catch (const Error& e) {
+    } catch (const std::exception& e) {
         fprintf(stderr, "%s\n", e.what());
         return 1;
     }

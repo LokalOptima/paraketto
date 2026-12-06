@@ -1,0 +1,35 @@
+{
+  "words": 11659,
+  "identical_asr_words_and_sample_spans": true,
+  "turns": {
+    "sdk": 1380,
+    "q8": 1384,
+    "fp16": 1385
+  },
+  "changed_word_speaker_sets_q8_fp16": 22,
+  "seconds_with_changed_active_speaker_set": {
+    "q8_vs_sdk": 21.415375,
+    "fp16_vs_sdk": 24.9591875,
+    "q8_vs_fp16": 23.268
+  },
+  "speaker_seconds": {
+    "sdk": {
+      "1": 2969.694,
+      "2": 1130.028,
+      "3": 592.214,
+      "4": 5.064
+    },
+    "q8": {
+      "1": 2967.726,
+      "2": 1129.6819,
+      "3": 588.53,
+      "4": 5.144
+    },
+    "fp16": {
+      "1": 2967.33,
+      "2": 1128.7079,
+      "3": 588.766,
+      "4": 3.566
+    }
+  }
+}

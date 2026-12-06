@@ -31,6 +31,14 @@ set(LIB_SOURCES
     src/weights.cpp
     src/conformer.cpp
     src/chunk_decoder.cpp
+    src/diarization/attribution.cpp
+    src/diarization/meeting.cpp
+    src/diarization/frontend.cu
+    src/diarization/sortformer_gguf.cpp
+    src/diarization/sortformer_window.cu
+    src/diarization/fp16_projection.cu
+    src/diarization/speaker_cache.cu
+    src/diarization/session.cu
     src/kernels.cu
     src/audio_resample.cpp
     src/audio_resample_cuda.cu

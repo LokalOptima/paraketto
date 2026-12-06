@@ -88,9 +88,17 @@ at the `archive/2026-11-13/fp8-ultra` tag. The main branch uses FP16; retired
 TensorRT, FP8, no-CUDA, S1 and Linux service variants have matching
 `archive/2026-11-13/*` tags rather than maintained branches.
 
-Word timestamps, forced alignment and clickable word playback are isolated on
-`codex/word-timestamps`. That branch contains `docs/word-playback.md` and its
-setup instructions; the main branch does not load or require Qwen alignment weights.
+The TDT decoder supplies word timestamps on the original recording timeline. Forced alignment and the clickable playback client are available on `codex/word-timestamps`.
+
+### Speaker-labeled meeting transcripts
+
+Run Paraketto and the native Nemotron 3 Diarization model together on the same GPU. Supply the v3-offline Q8_0 GGUF and one or more WAV files. Each input produces one JSON object on stdout. FP16 projections are the offline default. Add `--diarization-precision q8` to use the arithmetic closest to the released SDK. Both paths load the same checkpoint. [Tested checkpoint and checksum](tests/diarization/README.md#reproduce-the-comparison)
+
+```bash
+./paraketto.cuda --model ultra --diarize /path/to/nemotron.gguf meeting.wav > meeting.jsonl
+```
+
+`text` is the transcript. `turns` contains the intervals where each numbered speaker was active. `words` contains each word, its original sample spans and the speaker IDs tied for the most overlap. An empty `speakers` array means no turn covered that word. Speaker numbers start at one and reset for each file. Divide sample coordinates by 16,000 to get seconds, including for files recorded at other rates. Turns can overlap. [Accuracy on labeled meetings](tests/diarization/accuracy/README.md)
 
 The current Linux dictation app is
 [gtk-paraketto](https://github.com/LokalOptima/gtk-paraketto). Its
@@ -317,6 +325,14 @@ try {
     if (e.cuda == cudaErrorMemoryAllocation) { /* the GPU is full: try again later */ }
     else { /* e.what() names the file or the CUDA call */ }
 }
+```
+
+For a speaker-labeled recording, include `diarization.h` and reuse the initialized models across files. The samples passed to both models are mono 16 kHz PCM.
+
+```cpp
+paraketto::Diarizer speakers(gguf_path);
+auto meeting = paraketto::transcribe_meeting(stt, speakers, samples, count);
+auto json = meeting.json();
 ```
 
 A full GPU is always `cudaErrorMemoryAllocation` ("out of memory"), whether there was no room for the CUDA context (thrown by the first call in `Pipeline::init`), for the weights (`Weights::upload`), or, with the model already loaded, for a recording's mel buffers (`transcribe`). Destructors do not throw: a `Pipeline` whose `init` threw is safe to destroy and gives back what it had allocated, and a new one can be loaded in the same process afterwards. After an out-of-memory error from `transcribe` the same `Pipeline` can be used again. The command line and `--server` catch the error, print it and exit with status 1.
