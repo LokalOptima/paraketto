@@ -1058,4 +1058,19 @@ void mel_normalize(const float* mel_in, float* mel_out,
 }
 
 
+__global__ static void gather_decoder_rows(const int* command, const half* encoder, const half* embeddings,
+                                           half* frame, half* token, int frame_dim, int token_dim, bool predict) {
+    int col = blockIdx.x * blockDim.x + threadIdx.x;
+    if (col < frame_dim) frame[col] = encoder[command[0] * frame_dim + col];
+    if (predict && col < token_dim) token[col] = embeddings[command[1] * token_dim + col];
+}
+
+void gather_graph_inputs(const int* command, const half* encoder, const half* embeddings,
+                         half* frame, half* token, int frame_dim, int token_dim,
+                         bool predict, cudaStream_t stream) {
+    int width = frame_dim > token_dim ? frame_dim : token_dim;
+    gather_decoder_rows<<<(width + 255) / 256, 256, 0, stream>>>(
+        command, encoder, embeddings, frame, token, frame_dim, token_dim, predict);
+}
+
 } // namespace paraketto

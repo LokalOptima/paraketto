@@ -198,3 +198,17 @@ test-timestamps: scratch/test_timestamps
 scratch/test_timestamps: tests/test_timestamps.cpp src/timestamps.h
 	@mkdir -p $(@D)
 	$(CXX) -std=c++17 -O2 -Isrc $< -o $@
+
+# Optional development benchmark. The regular builds have no NeMo SDK dependency.
+DIAR_TEST = tests/diarization
+DIAR_BUILD = scratch/diarization
+
+$(DIAR_BUILD)/hooks.so: $(DIAR_TEST)/phase_gate.cpp $(DIAR_TEST)/phase_gate.h $(DIAR_TEST)/frontend.cpp
+	@mkdir -p $(@D)
+	$(CXX) -std=c++17 -O3 -shared -fPIC -pthread $(filter %.cpp,$^) -ldl -o $@
+
+$(DIAR_BUILD)/bench: $(DIAR_TEST)/bench.cpp $(DIAR_BUILD)/hooks.so $(CONFORMER_DEPS) src/weights.o src/kernels.o src/cutlass_gemm.o src/audio_resample.o $(AUDIO_GPU)
+	@test -f "$(NEMO_SDK)/include/nemo_speech/diar.h" || { echo "Use tests/diarization/run.sh with the v0.3.1 CUDA SDK"; exit 1; }
+	$(CXX) $(CUDA_CXXFLAGS) -I"$(NEMO_SDK)/include" $< src/conformer.cpp $(filter %.o,$^) \
+	    -L$(@D) -l:hooks.so -L"$(NEMO_SDK)/lib" -lnemo_speech_asr_c -Wl,-rpath-link,"$(NEMO_SDK)/lib" \
+	    -Wl,-rpath,'$$ORIGIN' $(CUDA_LDFLAGS) $(AUDIO_LIBS) -o $@

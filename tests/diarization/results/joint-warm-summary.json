@@ -1,0 +1,29 @@
+{
+  "gpu": "RTX 5070 Ti, 16 GiB",
+  "audio_seconds": 5231.5,
+  "asr": "Paraketto Ultra timestamp branch",
+  "diarization": "NeMo-Speech.cpp v0.3.1 Q8 v3-offline",
+  "method": "Single native scratch process, warm models, shared preconverted 16 kHz mono float32 buffer, starts after initialization and a complete warm-up pass. Includes timestamp JSON construction and speaker segment retrieval. Excludes input conversion, model startup, final word/speaker join, disk writes. Three paired trials.",
+  "unprofiled_seconds": {
+    "sequential": {
+      "asr_s": 3.28808,
+      "diar_s": 3.9761,
+      "total_s": 7.2641
+    },
+    "parallel": {
+      "asr_s": 4.75665,
+      "diar_s": 4.34901,
+      "total_s": 4.7567
+    }
+  },
+  "all_six_runs_identical": true,
+  "speaker_turn_count": 1380,
+  "trace": {
+    "graph_replays": 246,
+    "asr_decoder_argmax_launches": 25697,
+    "asr_kernel_seconds_in_trace": 2.781036695,
+    "diar_kernels_and_graph_range_seconds_in_trace": 1.614986616,
+    "asr_kernels_during_diar_graph_ranges_or_kernels_s": 0.236221681,
+    "note": "Nsight Systems 2025.1.3. GPU graph ranges can include gaps between child kernels. Profiled durations are instrumented; use the unprofiled medians for performance."
+  }
+}

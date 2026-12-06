@@ -3285,3 +3285,20 @@ Both Make backends and the CMake embedding library/executable build successfully
 Native and CLI selector checks pass, as do all 35 recorder-import tests. A real
 30-second OBS excerpt produces identical Ultra transcripts before and after the
 FFmpeg conversion with CUTLASS, cuBLAS and the CMake executable.
+
+## 2026-12-06 — Overlapping Ultra transcription and Nemotron diarization
+
+The diarization branch brings the opt-in source-mapped word timestamps from
+`codex/word-timestamps` onto the current engine. A native benchmark feeds the
+same PCM to Ultra and the pinned Nemotron 3 Diarization SDK, then assigns
+speaker labels to the word spans. It checks every word, timestamp, turn and
+speaker assignment against serial inference.
+
+On an RTX 5070 Ti, caching the predictor after blanks, replaying one CUDA Graph
+per TDT step and prioritizing the ASR stream let both models finish an 87-minute
+recording in 3.89 s. ASR alone took 3.17 s in the same four-trial comparison.
+Both models were resident. Across the 248 diarizer windows, all 11,659 word
+assignments and 1,380 turns matched. In the combined run ASR finished in
+3.60 s, leaving about 0.29 s for Nemotron. The next comparison will measure
+whether several GPU-side token decisions per host synchronization can reduce
+joint wall time. [Benchmark and trial data](tests/diarization/README.md)

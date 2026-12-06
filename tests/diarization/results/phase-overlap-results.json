@@ -1,0 +1,430 @@
+{
+  "recording_seconds": 5231.5,
+  "gpu": "GeForce RTX 5070 Ti",
+  "asr": "Paraketto Ultra FP16 with timestamp branch and predictor reuse after blank",
+  "diarizer": "Nemotron 3 Diarization, NeMo-Speech.cpp v0.3.1 Q8, v3-offline, eight CPU frontend workers",
+  "timing": "Four interleaved full-recording trials per mode per process. Models and decoded 16 kHz PCM were already resident. Wall time includes both models and timestamp serialization. confirm and priority-control also include word attribution. Input conversion, model initialization and disk writes are outside timing.",
+  "reference_checks": {
+    "text_and_timestamp_json": "exact match",
+    "turn_count": 1380,
+    "all_speaker_time_tuples": "exact match",
+    "word_count": 11659,
+    "speaker_masks_for_each_word": "exact match in confirm and priority-control",
+    "native_diarizer_windows_each_joint_run": 248
+  },
+  "remaining_s": 0.72074,
+  "remaining_fraction_of_matched_solo": 0.2294,
+  "prior_gap_s": 1.49316,
+  "fraction_of_gap_removed": 0.51731,
+  "runs": {
+    "run1": {
+      "asr": {
+        "trials": 4,
+        "wall_range_s": [
+          3.17599,
+          3.20381
+        ],
+        "medians": {
+          "total_s": 3.1802,
+          "asr_s": 3.1802,
+          "diar_s": 0.0,
+          "mel_s": 0.302517,
+          "enc_s": 1.82668,
+          "dec_s": 0.982517
+        }
+      },
+      "free": {
+        "trials": 4,
+        "wall_range_s": [
+          4.6535,
+          4.69461
+        ],
+        "medians": {
+          "total_s": 4.67034,
+          "asr_s": 4.67021,
+          "diar_s": 2.64,
+          "mel_s": 0.334034,
+          "enc_s": 1.87607,
+          "dec_s": 2.391715
+        }
+      },
+      "encoder": {
+        "trials": 4,
+        "wall_range_s": [
+          4.65549,
+          4.67707
+        ],
+        "medians": {
+          "total_s": 4.665475,
+          "asr_s": 3.57908,
+          "diar_s": 4.6652,
+          "mel_s": 0.329743,
+          "enc_s": 2.050825,
+          "dec_s": 0.998498
+        }
+      },
+      "decoder": {
+        "trials": 4,
+        "wall_range_s": [
+          4.7285,
+          4.75655
+        ],
+        "medians": {
+          "total_s": 4.74527,
+          "asr_s": 4.74514,
+          "diar_s": 2.77194,
+          "mel_s": 0.339757,
+          "enc_s": 1.827015,
+          "dec_s": 2.48286
+        }
+      }
+    },
+    "run2": {
+      "free": {
+        "trials": 4,
+        "wall_range_s": [
+          4.65863,
+          4.67678
+        ],
+        "medians": {
+          "total_s": 4.672745,
+          "asr_s": 4.67262,
+          "diar_s": 2.64788,
+          "mel_s": 0.335032,
+          "enc_s": 1.87344,
+          "dec_s": 2.39814
+        }
+      },
+      "mel_encoder": {
+        "trials": 4,
+        "wall_range_s": [
+          4.41002,
+          4.43099
+        ],
+        "medians": {
+          "total_s": 4.41286,
+          "asr_s": 3.659515,
+          "diar_s": 4.41258,
+          "mel_s": 0.343948,
+          "enc_s": 2.077485,
+          "dec_s": 1.000218
+        }
+      },
+      "high_priority": {
+        "trials": 4,
+        "wall_range_s": [
+          4.66864,
+          4.67867
+        ],
+        "medians": {
+          "total_s": 4.674185,
+          "asr_s": 4.67405,
+          "diar_s": 2.659205,
+          "mel_s": 0.329273,
+          "enc_s": 1.868505,
+          "dec_s": 2.40676
+        }
+      },
+      "decoder": {
+        "trials": 4,
+        "wall_range_s": [
+          4.71881,
+          4.76324
+        ],
+        "medians": {
+          "total_s": 4.75053,
+          "asr_s": 4.750405,
+          "diar_s": 2.76728,
+          "mel_s": 0.338334,
+          "enc_s": 1.829,
+          "dec_s": 2.483725
+        }
+      },
+      "encoder": {
+        "trials": 4,
+        "wall_range_s": [
+          4.67925,
+          4.68462
+        ],
+        "medians": {
+          "total_s": 4.6819,
+          "asr_s": 3.59164,
+          "diar_s": 4.68161,
+          "mel_s": 0.337731,
+          "enc_s": 2.04815,
+          "dec_s": 0.999978
+        }
+      },
+      "asr": {
+        "trials": 4,
+        "wall_range_s": [
+          3.18717,
+          3.20433
+        ],
+        "medians": {
+          "total_s": 3.19205,
+          "asr_s": 3.192045,
+          "diar_s": 0.0,
+          "mel_s": 0.309533,
+          "enc_s": 1.82812,
+          "dec_s": 0.987003
+        }
+      }
+    },
+    "graph": {
+      "asr": {
+        "trials": 4,
+        "wall_range_s": [
+          3.18817,
+          3.19997
+        ],
+        "medians": {
+          "total_s": 3.19236,
+          "asr_s": 3.19236,
+          "diar_s": 0.0,
+          "mel_s": 0.308833,
+          "enc_s": 1.828895,
+          "dec_s": 0.988242
+        }
+      },
+      "graph_free": {
+        "trials": 4,
+        "wall_range_s": [
+          4.10697,
+          4.11771
+        ],
+        "medians": {
+          "total_s": 4.11364,
+          "asr_s": 4.11352,
+          "diar_s": 3.45511,
+          "mel_s": 0.347494,
+          "enc_s": 2.055375,
+          "dec_s": 1.637655
+        }
+      },
+      "graph_encoder": {
+        "trials": 4,
+        "wall_range_s": [
+          4.61203,
+          4.63467
+        ],
+        "medians": {
+          "total_s": 4.620145,
+          "asr_s": 3.526875,
+          "diar_s": 4.619865,
+          "mel_s": 0.329311,
+          "enc_s": 2.0482,
+          "dec_s": 0.955415
+        }
+      },
+      "free": {
+        "trials": 4,
+        "wall_range_s": [
+          4.67319,
+          4.69278
+        ],
+        "medians": {
+          "total_s": 4.684735,
+          "asr_s": 4.68458,
+          "diar_s": 2.65705,
+          "mel_s": 0.340474,
+          "enc_s": 1.87635,
+          "dec_s": 2.398455
+        }
+      },
+      "graph_decoder": {
+        "trials": 4,
+        "wall_range_s": [
+          4.21942,
+          4.26127
+        ],
+        "medians": {
+          "total_s": 4.241785,
+          "asr_s": 4.24167,
+          "diar_s": 4.22091,
+          "mel_s": 0.341525,
+          "enc_s": 1.831855,
+          "dec_s": 1.89143
+        }
+      },
+      "graph_asr": {
+        "trials": 4,
+        "wall_range_s": [
+          3.14263,
+          3.15343
+        ],
+        "medians": {
+          "total_s": 3.149495,
+          "asr_s": 3.149495,
+          "diar_s": 0.0,
+          "mel_s": 0.304149,
+          "enc_s": 1.8289,
+          "dec_s": 0.948703
+        }
+      },
+      "graph_mel_encoder": {
+        "trials": 4,
+        "wall_range_s": [
+          4.3683,
+          4.3912
+        ],
+        "medians": {
+          "total_s": 4.381885,
+          "asr_s": 3.629495,
+          "diar_s": 4.381525,
+          "mel_s": 0.348622,
+          "enc_s": 2.08409,
+          "dec_s": 0.954954
+        }
+      }
+    },
+    "confirm": {
+      "graph_asr": {
+        "trials": 4,
+        "wall_range_s": [
+          3.15442,
+          3.17528
+        ],
+        "medians": {
+          "total_s": 3.167995,
+          "asr_s": 3.167995,
+          "diar_s": 0.0,
+          "mel_s": 0.321209,
+          "enc_s": 1.82876,
+          "dec_s": 0.948602,
+          "join_s": 0.0
+        }
+      },
+      "soft_mel_encoder": {
+        "trials": 4,
+        "wall_range_s": [
+          4.41759,
+          4.44145
+        ],
+        "medians": {
+          "total_s": 4.425435,
+          "asr_s": 3.653055,
+          "diar_s": 4.42382,
+          "mel_s": 0.346989,
+          "enc_s": 2.06637,
+          "dec_s": 1.16346,
+          "join_s": 0.001343
+        }
+      },
+      "asr": {
+        "trials": 4,
+        "wall_range_s": [
+          3.18081,
+          3.20487
+        ],
+        "medians": {
+          "total_s": 3.19404,
+          "asr_s": 3.19404,
+          "diar_s": 0.0,
+          "mel_s": 0.307762,
+          "enc_s": 1.82833,
+          "dec_s": 0.987271,
+          "join_s": 0.0
+        }
+      },
+      "graph_priority": {
+        "trials": 4,
+        "wall_range_s": [
+          3.84973,
+          3.8905
+        ],
+        "medians": {
+          "total_s": 3.87004,
+          "asr_s": 3.851705,
+          "diar_s": 3.866455,
+          "mel_s": 0.353548,
+          "enc_s": 2.139595,
+          "dec_s": 1.28715,
+          "join_s": 0.001308
+        }
+      },
+      "graph_free": {
+        "trials": 4,
+        "wall_range_s": [
+          4.10003,
+          4.13136
+        ],
+        "medians": {
+          "total_s": 4.11624,
+          "asr_s": 4.114895,
+          "diar_s": 3.455265,
+          "mel_s": 0.34987,
+          "enc_s": 2.075945,
+          "dec_s": 1.620775,
+          "join_s": 0.001244
+        }
+      },
+      "free": {
+        "trials": 4,
+        "wall_range_s": [
+          4.68619,
+          4.68974
+        ],
+        "medians": {
+          "total_s": 4.687205,
+          "asr_s": 4.68582,
+          "diar_s": 2.674685,
+          "mel_s": 0.342384,
+          "enc_s": 1.876165,
+          "dec_s": 2.40042,
+          "join_s": 0.001222
+        }
+      }
+    },
+    "priority-control": {
+      "graph_priority": {
+        "trials": 4,
+        "wall_range_s": [
+          3.8467,
+          3.87594
+        ],
+        "medians": {
+          "total_s": 3.862595,
+          "asr_s": 3.815815,
+          "diar_s": 3.861065,
+          "mel_s": 0.327067,
+          "enc_s": 2.1333,
+          "dec_s": 1.284385,
+          "join_s": 0.00129
+        }
+      },
+      "graph_asr_priority": {
+        "trials": 4,
+        "wall_range_s": [
+          3.12986,
+          3.14941
+        ],
+        "medians": {
+          "total_s": 3.141855,
+          "asr_s": 3.141855,
+          "diar_s": 0.0,
+          "mel_s": 0.292581,
+          "enc_s": 1.828785,
+          "dec_s": 0.949399,
+          "join_s": 0.0
+        }
+      },
+      "graph_free": {
+        "trials": 4,
+        "wall_range_s": [
+          4.08964,
+          4.10548
+        ],
+        "medians": {
+          "total_s": 4.097045,
+          "asr_s": 4.095855,
+          "diar_s": 3.421505,
+          "mel_s": 0.330398,
+          "enc_s": 2.04096,
+          "dec_s": 1.64877,
+          "join_s": 0.001153
+        }
+      }
+    }
+  }
+}

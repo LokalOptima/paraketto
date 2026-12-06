@@ -1,0 +1,363 @@
+{
+  "method": "20 ms frame centers on the trimmed 5231.5-second conversation. Each pair gets an optimal one-to-one speaker permutation over frames where both return exactly one speaker. Speech activity IoU includes all frames in the union of detected speech. No human reference timeline.",
+  "configuration": {
+    "nemotron": "Native CUDA, Q8, v3-offline, automatic count",
+    "sortformer": "NVIDIA v2 native CUDA, Q8, offline buffered preset, automatic count",
+    "head": "Actual Paraketto V2 layer-5 features, published four-slot head and profile linker, native ASR full attention, PyTorch prototype",
+    "reverb": "Reverb v1 segmentation, English WeSpeaker ResNet34-LM embeddings, sherpa-onnx CPU, clustering supplied three speakers"
+  },
+  "models": {
+    "nemotron": {
+      "labels": [
+        "speaker_1",
+        "speaker_2",
+        "speaker_3",
+        "speaker_4"
+      ],
+      "detected_seconds": {
+        "speaker_1": 2964.8,
+        "speaker_2": 1126.02,
+        "speaker_3": 590.08,
+        "speaker_4": 5.02
+      },
+      "speech_seconds": 4336.72,
+      "overlap_seconds": 342.48
+    },
+    "sortformer": {
+      "labels": [
+        "speaker_1",
+        "speaker_2",
+        "speaker_3",
+        "speaker_4"
+      ],
+      "detected_seconds": {
+        "speaker_1": 2865.74,
+        "speaker_2": 1139.7,
+        "speaker_3": 25.22,
+        "speaker_4": 466.1
+      },
+      "speech_seconds": 4211.28,
+      "overlap_seconds": 282.76
+    },
+    "head": {
+      "labels": [
+        "head_0",
+        "head_1",
+        "head_2",
+        "head_3"
+      ],
+      "detected_seconds": {
+        "head_0": 2872.64,
+        "head_1": 544.0,
+        "head_2": 270.82,
+        "head_3": 447.44
+      },
+      "speech_seconds": 3977.14,
+      "overlap_seconds": 142.22
+    },
+    "reverb": {
+      "labels": [
+        "reverb_0",
+        "reverb_1",
+        "reverb_2"
+      ],
+      "detected_seconds": {
+        "reverb_0": 1481.34,
+        "reverb_1": 3190.18,
+        "reverb_2": 128.18
+      },
+      "speech_seconds": 4767.96,
+      "overlap_seconds": 31.74
+    }
+  },
+  "pairs": {
+    "nemotron vs sortformer": {
+      "seconds_both_single": 3778.34,
+      "percent_single_speaker_id_agreement": 99.24,
+      "percent_speech_activity_iou": 94.81,
+      "optimal_mapping": {
+        "speaker_1": "speaker_1",
+        "speaker_2": "speaker_2",
+        "speaker_3": "speaker_4",
+        "speaker_4": "speaker_3"
+      },
+      "labels": [
+        [
+          "speaker_1",
+          "speaker_2",
+          "speaker_3",
+          "speaker_4"
+        ],
+        [
+          "speaker_1",
+          "speaker_2",
+          "speaker_3",
+          "speaker_4"
+        ]
+      ],
+      "both_single_seconds_by_label": [
+        [
+          2555.82,
+          1.88,
+          0.4,
+          1.34
+        ],
+        [
+          0.08,
+          875.18,
+          0.02,
+          0.06
+        ],
+        [
+          1.72,
+          2.94,
+          16.9,
+          318.46
+        ],
+        [
+          1.48,
+          2.06,
+          0.0,
+          0.0
+        ]
+      ]
+    },
+    "nemotron vs head": {
+      "seconds_both_single": 3449.02,
+      "percent_single_speaker_id_agreement": 89.15,
+      "percent_speech_activity_iou": 84.9,
+      "optimal_mapping": {
+        "speaker_1": "head_0",
+        "speaker_2": "head_1",
+        "speaker_3": "head_2",
+        "speaker_4": "head_3"
+      },
+      "labels": [
+        [
+          "speaker_1",
+          "speaker_2",
+          "speaker_3",
+          "speaker_4"
+        ],
+        [
+          "head_0",
+          "head_1",
+          "head_2",
+          "head_3"
+        ]
+      ],
+      "both_single_seconds_by_label": [
+        [
+          2531.94,
+          4.34,
+          6.68,
+          5.1
+        ],
+        [
+          8.88,
+          378.3,
+          3.06,
+          305.34
+        ],
+        [
+          4.16,
+          19.94,
+          164.5,
+          14.62
+        ],
+        [
+          0.8,
+          0.0,
+          1.36,
+          0.0
+        ]
+      ]
+    },
+    "nemotron vs reverb": {
+      "seconds_both_single": 3882.06,
+      "percent_single_speaker_id_agreement": 87.29,
+      "percent_speech_activity_iou": 86.65,
+      "optimal_mapping": {
+        "speaker_1": "reverb_1",
+        "speaker_2": "reverb_0",
+        "speaker_3": "reverb_2"
+      },
+      "labels": [
+        [
+          "speaker_1",
+          "speaker_2",
+          "speaker_3",
+          "speaker_4"
+        ],
+        [
+          "reverb_0",
+          "reverb_1",
+          "reverb_2"
+        ]
+      ],
+      "both_single_seconds_by_label": [
+        [
+          51.62,
+          2558.46,
+          18.76
+        ],
+        [
+          821.76,
+          52.84,
+          3.5
+        ],
+        [
+          288.46,
+          74.56,
+          8.24
+        ],
+        [
+          0.0,
+          3.86,
+          0.0
+        ]
+      ]
+    },
+    "sortformer vs head": {
+      "seconds_both_single": 3416.7,
+      "percent_single_speaker_id_agreement": 88.77,
+      "percent_speech_activity_iou": 84.0,
+      "optimal_mapping": {
+        "speaker_1": "head_0",
+        "speaker_2": "head_1",
+        "speaker_3": "head_3",
+        "speaker_4": "head_2"
+      },
+      "labels": [
+        [
+          "speaker_1",
+          "speaker_2",
+          "speaker_3",
+          "speaker_4"
+        ],
+        [
+          "head_0",
+          "head_1",
+          "head_2",
+          "head_3"
+        ]
+      ],
+      "both_single_seconds_by_label": [
+        [
+          2496.98,
+          4.56,
+          5.6,
+          3.0
+        ],
+        [
+          9.88,
+          388.56,
+          5.84,
+          319.44
+        ],
+        [
+          0.0,
+          0.0,
+          1.2,
+          0.0
+        ],
+        [
+          3.06,
+          18.32,
+          147.44,
+          12.82
+        ]
+      ]
+    },
+    "sortformer vs reverb": {
+      "seconds_both_single": 3835.34,
+      "percent_single_speaker_id_agreement": 88.15,
+      "percent_speech_activity_iou": 84.86,
+      "optimal_mapping": {
+        "speaker_1": "reverb_1",
+        "speaker_2": "reverb_0",
+        "speaker_4": "reverb_2"
+      },
+      "labels": [
+        [
+          "speaker_1",
+          "speaker_2",
+          "speaker_3",
+          "speaker_4"
+        ],
+        [
+          "reverb_0",
+          "reverb_1",
+          "reverb_2"
+        ]
+      ],
+      "both_single_seconds_by_label": [
+        [
+          48.38,
+          2521.7,
+          14.18
+        ],
+        [
+          851.78,
+          60.94,
+          4.86
+        ],
+        [
+          9.84,
+          7.78,
+          0.0
+        ],
+        [
+          259.46,
+          49.08,
+          7.34
+        ]
+      ]
+    },
+    "head vs reverb": {
+      "seconds_both_single": 3760.26,
+      "percent_single_speaker_id_agreement": 82.76,
+      "percent_speech_activity_iou": 81.09,
+      "optimal_mapping": {
+        "head_0": "reverb_1",
+        "head_1": "reverb_0",
+        "head_2": "reverb_2"
+      },
+      "labels": [
+        [
+          "head_0",
+          "head_1",
+          "head_2",
+          "head_3"
+        ],
+        [
+          "reverb_0",
+          "reverb_1",
+          "reverb_2"
+        ]
+      ],
+      "both_single_seconds_by_label": [
+        [
+          42.3,
+          2707.18,
+          10.74
+        ],
+        [
+          401.8,
+          33.64,
+          0.7
+        ],
+        [
+          157.48,
+          40.2,
+          2.94
+        ],
+        [
+          350.68,
+          11.8,
+          0.8
+        ]
+      ]
+    }
+  }
+}

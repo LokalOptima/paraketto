@@ -232,4 +232,8 @@ void fft512_mel_log(const float* frames, float* mel_out, int n_frames,
 void mel_normalize(const float* mel_in, float* mel_out,
                    int n_frames, int n_valid, cudaStream_t stream);
 
+void gather_graph_inputs(const int* command, const half* encoder, const half* embeddings,
+                         half* frame, half* token, int frame_dim, int token_dim,
+                         bool predict, cudaStream_t stream);
+
 } // namespace paraketto

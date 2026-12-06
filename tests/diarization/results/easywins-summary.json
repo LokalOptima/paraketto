@@ -1,0 +1,112 @@
+{
+  "audio_s": 5231.5,
+  "gpu": "RTX 5070 Ti",
+  "cpu": "Intel Core i7-12700",
+  "common_setup": "Three interleaved warm trials per configuration. One process, single GPU, shared preconverted mono 16 kHz audio, identical model weights and offline-style geometry. No disk reads, resampling, or initialization within the timer. ASR includes timestamp JSON generation.",
+  "threads": "Reference CPU mel calculation over independent frame ranges with exact source-sample context. Checked first large raw feature buffer against original byte-for-byte, and all transcripts, timestamp JSON, and turn tuples against original.",
+  "predictor-timings": "Eight frontend workers in both conditions. Predictor reuse invalidated at reset and every emitted nonblank token. All words, timestamps, and turns equal on this recording. File-based total excludes the final label join.",
+  "live": "Replay in 5 s blocks without real-time sleeping; warm vendor diarizer sees all samples before Stop, no transcript generated before Stop. At Stop launch flush beside stock Ultra, then label every word by temporal overlap. Results are equal to stock whole-file reference, including 1380 turns and 11659 word labels. Simulates model timing only, not an actual capture device.",
+  "medians": {
+    "threads": [
+      {
+        "mode": "asr",
+        "threads": 1,
+        "trials": 3,
+        "total_s": 3.34543,
+        "asr_s": 3.34543,
+        "diar_s": 0.0,
+        "frontend_s": 0.0
+      },
+      {
+        "mode": "joint",
+        "threads": 1,
+        "trials": 3,
+        "total_s": 4.801,
+        "asr_s": 4.80096,
+        "diar_s": 4.42154,
+        "frontend_s": 2.27935
+      },
+      {
+        "mode": "joint",
+        "threads": 8,
+        "trials": 3,
+        "total_s": 4.82977,
+        "asr_s": 4.82961,
+        "diar_s": 2.60701,
+        "frontend_s": 0.508485
+      },
+      {
+        "mode": "diar",
+        "threads": 8,
+        "trials": 3,
+        "total_s": 2.25182,
+        "asr_s": 0.0,
+        "diar_s": 2.25182,
+        "frontend_s": 0.406825
+      },
+      {
+        "mode": "diar",
+        "threads": 1,
+        "trials": 3,
+        "total_s": 4.0768,
+        "asr_s": 0.0,
+        "diar_s": 4.0768,
+        "frontend_s": 2.20509
+      }
+    ],
+    "predictor-timings": [
+      {
+        "mode": "asr",
+        "cache": 0,
+        "trials": 3,
+        "total_s": 3.36073,
+        "asr_s": 3.36073,
+        "diar_s": 0.0
+      },
+      {
+        "mode": "joint",
+        "cache": 1,
+        "trials": 3,
+        "total_s": 4.69991,
+        "asr_s": 4.69978,
+        "diar_s": 2.66005
+      },
+      {
+        "mode": "joint",
+        "cache": 0,
+        "trials": 3,
+        "total_s": 4.8422,
+        "asr_s": 4.84208,
+        "diar_s": 2.59692
+      },
+      {
+        "mode": "asr",
+        "cache": 1,
+        "trials": 3,
+        "total_s": 3.19967,
+        "asr_s": 3.19967,
+        "diar_s": 0.0
+      }
+    ],
+    "live": [
+      {
+        "mode": "asr",
+        "sec_block": 0,
+        "trials": 3,
+        "pre_stop_compute_s": 0.0,
+        "post_stop_s": 3.34701,
+        "diar_tail_s": 0.0,
+        "join_s": 0.0
+      },
+      {
+        "mode": "during-recording",
+        "sec_block": 5,
+        "trials": 3,
+        "pre_stop_compute_s": 3.57431,
+        "post_stop_s": 3.33953,
+        "diar_tail_s": 0.009714,
+        "join_s": 0.001147
+      }
+    ]
+  }
+}

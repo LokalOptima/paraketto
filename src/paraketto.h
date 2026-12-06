@@ -111,6 +111,8 @@ struct Pipeline {
 
     double last_mel_ms = 0, last_enc_ms = 0, last_dec_ms = 0;
 
+    enum class Phase { preprocessing, encoding, decoding, idle };
+    void (*on_phase)(Phase) = nullptr;
     TimestampDiagnostics last_timestamps;
 
     using ChunkCallback = std::function<void(int, int)>;
@@ -206,18 +208,22 @@ private:
 
         int n_frames, n_valid;
         MelSourceMap source_map;
+        if (on_phase) on_phase(Phase::preprocessing);
         mel.compute(samples, num_samples, cuda_model.mel_fp32, n_frames, n_valid, stream, last_timestamps.enabled ? &source_map : nullptr);
         CUDA_CHECK(cudaStreamSynchronize(stream));
         auto t_mel = std::chrono::high_resolution_clock::now();
 
+        if (on_phase) on_phase(Phase::encoding);
         int T = cuda_model.encode_gpu(n_valid);
         CUDA_CHECK(cudaStreamSynchronize(stream));
         auto t_enc = std::chrono::high_resolution_clock::now();
 
+        if (on_phase) on_phase(Phase::decoding);
         int chunk = int(last_timestamps.chunks.size());
         if (last_timestamps.enabled)
             last_timestamps.chunks.push_back({chunk,T,source_offset,int64_t(source_offset)+num_samples,std::move(source_map)});
         auto text = decode(T,chunk);
+        if (on_phase) on_phase(Phase::idle);
         auto t_dec = std::chrono::high_resolution_clock::now();
 
         last_mel_ms = std::chrono::duration<double, std::milli>(t_mel - t_start).count();
@@ -241,14 +247,20 @@ private:
         int argmax_host[2];
 
         while (t < enc_len) {
-            half* joint_out = cuda_model.decode_step(t, last_token);
+            if (cuda_model.use_step_graph) {
+                const int* result = cuda_model.replay_step(t, last_token);
+                argmax_host[0] = result[0];
+                argmax_host[1] = result[1];
+            } else {
+                half* joint_out = cuda_model.decode_step(t, last_token);
 
-            dual_argmax_fp16(joint_out, cuda_model.argmax_out,
-                              n_vocab, d_output, stream);
-            CUDA_CHECK(cudaMemcpyAsync(argmax_host, cuda_model.argmax_out,
-                                        2 * sizeof(int),
-                                        cudaMemcpyDeviceToHost, stream));
-            CUDA_CHECK(cudaStreamSynchronize(stream));
+                dual_argmax_fp16(joint_out, cuda_model.argmax_out,
+                                  n_vocab, d_output, stream);
+                CUDA_CHECK(cudaMemcpyAsync(argmax_host, cuda_model.argmax_out,
+                                            2 * sizeof(int),
+                                            cudaMemcpyDeviceToHost, stream));
+                CUDA_CHECK(cudaStreamSynchronize(stream));
+            }
 
             int token = argmax_host[0];
             int step = argmax_host[1];

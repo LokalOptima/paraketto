@@ -1,0 +1,15 @@
+{
+  "audio_s": 5231.5,
+  "test": "Only the 128x257 float32 mel filterbank in a temporary copy of the Nemotron Q8 GGUF was replaced. Original audio pre-emphasis, padding, frame grid, normalization policy and encoder were kept. Fresh stock RTTM was compared with previous saved results.",
+  "nonzero_weights": 504,
+  "differing_weights": 504,
+  "max_abs_weight_difference": 0.00011737644672393799,
+  "reference_matches_existing_rttm": true,
+  "turn_counts": [
+    1380,
+    1391
+  ],
+  "seconds_changed_speaker_set_at_10ms_centers": 47.5,
+  "seconds_different_identity_when_both_single": 3.24,
+  "total_seconds_both_single": 3968.95
+}

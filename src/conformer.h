@@ -64,11 +64,23 @@ struct CudaModel {
     int encode_gpu(int T_mel);
 
     // TDT decoder (LSTM prediction network + joint network)
+    // Optional controls for the joint ASR/diarization benchmark.
+    bool reuse_prediction_after_blank = false;
+    bool use_step_graph = false;
+    const int* replay_step(int frame, int token);
     void  decoder_reset();
     half* decode_step(int enc_frame_idx, int prev_token);
     void  decoder_commit();
 
 private:
+    void run_decoder(const half* embeddings, int token, const half* encoder_row, bool predict);
+    bool prediction_valid = false;
+    cudaGraphExec_t step_graph[4]{};
+    const half* first_lstm_state = nullptr;
+    half* graph_rows = nullptr;
+    int* host_command = nullptr;
+    int* device_command = nullptr;
+    int* host_result = nullptr;
     void allocate_buffers(int max_mel_frames);
 };
 

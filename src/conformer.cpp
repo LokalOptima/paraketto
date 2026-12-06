@@ -259,6 +259,16 @@ void CudaModel::init(const Weights& weights, cudaStream_t s, int max_mel_frames)
 // ---------------------------------------------------------------------------
 
 void CudaModel::free() {
+    for (auto& graph : step_graph) {
+        if (graph) cudaGraphExecDestroy(graph);
+        graph = nullptr;
+    }
+    if (host_command) cudaFreeHost(host_command);
+    if (host_result) cudaFreeHost(host_result);
+    if (graph_rows) cudaFree(graph_rows);
+    host_command = device_command = host_result = nullptr;
+    graph_rows = nullptr;
+    first_lstm_state = nullptr;
     gemm_free();
     // All inference buffers are carved from a single pooled allocation
     if (gpu_pool) { cudaFree(gpu_pool); gpu_pool = nullptr; }
@@ -432,6 +442,7 @@ int CudaModel::encode_gpu(int T_mel) {
 // ---------------------------------------------------------------------------
 
 void CudaModel::decoder_reset() {
+    prediction_valid = false;
     CUDA_CHECK(cudaMemsetAsync(lstm_h[0], 0, D_PRED * sizeof(half), stream));
     CUDA_CHECK(cudaMemsetAsync(lstm_c[0], 0, D_PRED * sizeof(half), stream));
     CUDA_CHECK(cudaMemsetAsync(lstm_h[1], 0, D_PRED * sizeof(half), stream));
@@ -439,6 +450,13 @@ void CudaModel::decoder_reset() {
 }
 
 half* CudaModel::decode_step(int enc_frame_idx, int prev_token) {
+    run_decoder(w->embed_w, prev_token, enc_proj_all + enc_frame_idx * D_JOINT,
+                !reuse_prediction_after_blank || !prediction_valid);
+    prediction_valid = true;
+    return joint_out;
+}
+
+void CudaModel::run_decoder(const half* embeddings, int token, const half* encoder_row, bool predict) {
     auto gnn_b = [&](const half* X, int m, int k, const half* W, int n, const half* bias, half* Y) {
         gemm_nn_bias(stream, X, m, k, W, n, bias, Y);
     };
@@ -446,31 +464,72 @@ half* CudaModel::decode_step(int enc_frame_idx, int prev_token) {
         gemm_nt_bias(stream, X, m, k, W, n, bias, Y);
     };
 
-    // 1. Embed + concat with h[0] for LSTM0 input: lstm_input = [embed; h[0]]
-    embed_concat_fp16(w->embed_w, prev_token, lstm_h[0], lstm_input, D_PRED, stream);
+    if (predict) {
+        // 1. Embed + concat with h[0] for LSTM0 input: lstm_input = [embed; h[0]]
+        embed_concat_fp16(embeddings, token, lstm_h[0], lstm_input, D_PRED, stream);
 
-    // 2. LSTM layer 0 — single GEMM with combined [W_ih|W_hh] weights
-    gnt_b(lstm_input, 1, 2 * D_PRED, lstm_combined_w[0], 4 * D_PRED, lstm_combined_bias[0], lstm_gates);
-    lstm_cell_fp16(lstm_gates, lstm_c[0], lstm_h_out[0], lstm_c_out[0], D_PRED, stream);
+        // 2. LSTM layer 0 — single GEMM with combined [W_ih|W_hh] weights
+        gnt_b(lstm_input, 1, 2 * D_PRED, lstm_combined_w[0], 4 * D_PRED, lstm_combined_bias[0], lstm_gates);
+        lstm_cell_fp16(lstm_gates, lstm_c[0], lstm_h_out[0], lstm_c_out[0], D_PRED, stream);
 
-    // 3. Concat h_out[0] with h[1] for LSTM1 input: lstm_input = [h_out[0]; h[1]]
-    concat_vectors_fp16(lstm_h_out[0], lstm_h[1], lstm_input, D_PRED, stream);
+        // 3. Concat h_out[0] with h[1] for LSTM1 input: lstm_input = [h_out[0]; h[1]]
+        concat_vectors_fp16(lstm_h_out[0], lstm_h[1], lstm_input, D_PRED, stream);
 
-    // 4. LSTM layer 1 — single GEMM with combined weights
-    gnt_b(lstm_input, 1, 2 * D_PRED, lstm_combined_w[1], 4 * D_PRED, lstm_combined_bias[1], lstm_gates);
-    lstm_cell_fp16(lstm_gates, lstm_c[1], lstm_h_out[1], lstm_c_out[1], D_PRED, stream);
+        // 4. LSTM layer 1 — single GEMM with combined weights
+        gnt_b(lstm_input, 1, 2 * D_PRED, lstm_combined_w[1], 4 * D_PRED, lstm_combined_bias[1], lstm_gates);
+        lstm_cell_fp16(lstm_gates, lstm_c[1], lstm_h_out[1], lstm_c_out[1], D_PRED, stream);
 
-    // 5. Joint network — GEMMs for dec_proj + out_proj (multi-SM beats single-SM for 2MB weights)
-    half* enc_proj_t = enc_proj_all + enc_frame_idx * D_JOINT;
-    gnn_b(lstm_h_out[1], 1, D_PRED, w->dec_proj_w, D_JOINT, w->dec_proj_b, dec_proj_buf);
-    add_relu_fp16(enc_proj_t, dec_proj_buf, joint_act, D_JOINT, stream);
+        // 5. Joint network — GEMMs for dec_proj + out_proj (multi-SM beats single-SM for 2MB weights)
+        gnn_b(lstm_h_out[1], 1, D_PRED, w->dec_proj_w, D_JOINT, w->dec_proj_b, dec_proj_buf);
+    }
+    add_relu_fp16(encoder_row, dec_proj_buf, joint_act, D_JOINT, stream);
     gnn_b(joint_act, 1, D_JOINT, w->out_proj_w, w->config.d_output, w->out_proj_b, joint_out);
 
-    return joint_out;
+}
+
+// Capture a graph per recurrent-buffer parity and predictor-cache state.
+// Only the frame and token indices change between replays of a variant.
+const int* CudaModel::replay_step(int frame, int token) {
+    if (!host_command) {
+        CUDA_CHECK(cudaHostAlloc(&host_command, 2 * sizeof(int), cudaHostAllocMapped));
+    }
+    if (!device_command) CUDA_CHECK(cudaHostGetDevicePointer(&device_command, host_command, 0));
+    if (!host_result) CUDA_CHECK(cudaMallocHost(&host_result, 2 * sizeof(int)));
+    if (!graph_rows) CUDA_CHECK(cudaMalloc(&graph_rows, (D_JOINT + D_PRED) * sizeof(half)));
+    if (!first_lstm_state) first_lstm_state = lstm_h[0];
+
+    bool predict = !reuse_prediction_after_blank || !prediction_valid;
+    int variant = 2 * (first_lstm_state != lstm_h[0]) + int(predict);
+    if (!step_graph[variant]) {
+        cudaGraph_t graph = nullptr;
+        CUDA_CHECK(cudaStreamBeginCapture(stream, cudaStreamCaptureModeThreadLocal));
+        try {
+            gather_graph_inputs(device_command, enc_proj_all, w->embed_w, graph_rows,
+                                graph_rows + D_JOINT, D_JOINT, D_PRED, predict, stream);
+            run_decoder(graph_rows + D_JOINT, 0, graph_rows, predict);
+            dual_argmax_fp16(joint_out, argmax_out, w->config.n_vocab, w->config.d_output, stream);
+            CUDA_CHECK(cudaMemcpyAsync(host_result, argmax_out, 2 * sizeof(int), cudaMemcpyDeviceToHost, stream));
+        } catch (...) {
+            cudaStreamEndCapture(stream, &graph);
+            if (graph) cudaGraphDestroy(graph);
+            throw;
+        }
+        CUDA_CHECK(cudaStreamEndCapture(stream, &graph));
+        auto status = cudaGraphInstantiate(&step_graph[variant], graph, 0);
+        cudaGraphDestroy(graph);
+        CUDA_CHECK(status);
+    }
+    host_command[0] = frame;
+    host_command[1] = token;
+    CUDA_CHECK(cudaGraphLaunch(step_graph[variant], stream));
+    CUDA_CHECK(cudaStreamSynchronize(stream));
+    prediction_valid = true;
+    return host_result;
 }
 
 // Swap LSTM state after non-blank token
 void CudaModel::decoder_commit() {
+    prediction_valid = false;
     std::swap(lstm_h[0], lstm_h_out[0]);
     std::swap(lstm_c[0], lstm_c_out[0]);
     std::swap(lstm_h[1], lstm_h_out[1]);
