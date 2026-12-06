@@ -79,11 +79,17 @@ class ModelSelectionCLI(unittest.TestCase):
             with self.subTest(model_flags=model_flags):
                 self.assertIn(str(missing), self.invoke(*model_flags, "--weights", missing, "audio.wav"))
 
-    def test_missing_ultra_has_preparation_instructions(self):
-        output = self.invoke("--model", "ultra", "audio.wav")
-        self.assertIn(str(self.cache / "paraketto-ultra-fp16.bin"), output)
-        self.assertIn("scripts/export_ultra_weights.py", output)
-        self.assertIn("moondream/parakeet-ultra", output)
+    def test_missing_preset_downloads_from_project_repo(self):
+        for flags, filename in [
+            ((), "paraketto-ultra-fp16.bin"),
+            (("--model", "v2"), "paraketto-fp16.bin"),
+            (("--model", "v3"), "paraketto-v3-fp16.bin"),
+        ]:
+            with self.subTest(flags=flags):
+                output = self.invoke(*flags, "audio.wav", expect_download=True)
+                self.assertIn(str(self.cache / filename), output)
+                self.assertRegex(output, r"localoptima/paraketto/resolve/[0-9a-f]{40}/" + filename.replace(".", r"\."))
+                self.download_marker.unlink()
 
     def test_default_is_ultra_and_presets_use_xdg_cache(self):
         self.header(self.cache / "paraketto-ultra-fp16.bin", 2)
@@ -107,7 +113,7 @@ class ModelSelectionCLI(unittest.TestCase):
     def test_diarize_download_and_retry(self):
         self.header(self.cache / "paraketto-ultra-fp16.bin", 3)
         first = self.invoke("--diarize", "first.wav", "second.wav", expect_download=True)
-        self.assertIn("Download failed: https://huggingface.co/nvidia/Nemotron-3-Diarization/", first)
+        self.assertIn("Download failed: https://huggingface.co/localoptima/paraketto/resolve/", first)
         self.assertIn(str(self.cache / DIARIZER), first)
         self.download_marker.unlink()
         # A successful HTTP transfer with wrong bytes must also leave the cache empty.

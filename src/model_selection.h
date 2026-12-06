@@ -18,18 +18,19 @@ struct Preset {
     int architecture_version;
     const char* filename;
     const char* label;
-    const char* download_url;
+    const char* sha256;
 };
 
 inline const Preset& preset(const std::string& key) {
     static constexpr Preset v2{
         "v2", 2, "paraketto-fp16.bin", "Parakeet V2",
-        "https://huggingface.co/localoptima/paraketto/resolve/main/paraketto-fp16.bin"};
+        "0d29ff1353e3440f21fca1472e5688dd9fadf0975a086500de7b2b651c06c79f"};
     static constexpr Preset v3{
         "v3", 3, "paraketto-v3-fp16.bin", "Parakeet V3",
-        "https://huggingface.co/localoptima/paraketto/resolve/main/paraketto-v3-fp16.bin"};
+        "ad1fc9ffc65f696f346a0c2557e2b59d0540f042af5e32b59b6dacba220f55ec"};
     static constexpr Preset ultra{
-        "ultra", 3, "paraketto-ultra-fp16.bin", "Parakeet Ultra", ""};
+        "ultra", 3, "paraketto-ultra-fp16.bin", "Parakeet Ultra",
+        "e75307d287c6c34a5a1811a8f50db518299c55a524ff37359a3b974982362dc4"};
     if (key == "v2" || key == "2") return v2;
     if (key == "v3" || key == "3") return v3;
     if (key == "ultra") return ultra;
@@ -37,11 +38,13 @@ inline const Preset& preset(const std::string& key) {
 }
 
 inline constexpr char diarizer_filename[] = "Nemotron-3-Diarization.q8_0.gguf";
-inline constexpr char diarizer_url[] =
-    "https://huggingface.co/nvidia/Nemotron-3-Diarization/resolve/"
-    "f667ed73aee57d40cc39428eb768b4fd87a0a29e/Nemotron-3-Diarization.q8_0.gguf";
 inline constexpr char diarizer_sha256[] =
     "08456d9e22cd9a323c0364d98375f3746d6e68507ebb705cd46438c534c7a3a1";
+
+inline std::string download_url(const std::string& filename) {
+    return "https://huggingface.co/localoptima/paraketto/resolve/"
+           "faf22c131d28c8eeff851322a2fd65dfdc38d864/" + filename;
+}
 
 inline std::string weights_path(const std::string& filename,
                                 const std::string& executable_directory,

@@ -99,9 +99,7 @@ overrides this lookup. An explicit `--model` checks the file's architecture
 before CUDA starts. With only `--weights`, the architecture is detected from
 the file and the checkpoint is reported as custom.
 
-The standalone CLI downloads missing V2/V3 weights to the cache. Ultra needs the
-one-time [conversion below](#parakeet-ultra); its converted binary is not hosted
-in our download repository.
+On first use the CLI downloads the selected weights from a pinned revision of our Hugging Face model repo. It verifies the SHA-256 before caching the file. [Runtime weights](https://huggingface.co/localoptima/paraketto/tree/main)
 
 FP8 inference, quantization, calibration, and kernel experiments are preserved
 at the `archive/2026-11-13/fp8-ultra` tag. The main branch uses FP16; retired
@@ -130,7 +128,7 @@ A tie appears as `S1 or S2:`, and `S?:` marks words with no matching speaker. To
 ./paraketto.cuda --diarize --jsonl meeting.wav > meeting.jsonl
 ```
 
-The CLI looks for `Nemotron-3-Diarization.q8_0.gguf` beside the executable, then in `$XDG_CACHE_HOME/paraketto/` (normally `~/.cache/paraketto/`). On first use, it downloads the 102 MiB checkpoint from NVIDIA if needed and verifies its SHA-256 before caching it. To use an existing GGUF elsewhere, add `--diarization-weights FILE`. Both projection modes use the same file. FP16 is the default, and `--diarization-precision q8` selects Q8. [Pinned NVIDIA checkpoint](https://huggingface.co/nvidia/Nemotron-3-Diarization/blob/f667ed73aee57d40cc39428eb768b4fd87a0a29e/Nemotron-3-Diarization.q8_0.gguf)
+The CLI looks for `Nemotron-3-Diarization.q8_0.gguf` beside the executable, then in the same user cache as the transcription weights. On a cache miss it downloads the 102 MiB file from our Hugging Face repo. To use an existing GGUF elsewhere, add `--diarization-weights FILE`. FP16 is the default, and `--diarization-precision q8` uses the same checkpoint with Q8 projections. [Hosted checkpoint](https://huggingface.co/localoptima/paraketto/blob/main/Nemotron-3-Diarization.q8_0.gguf)
 
 `text` is the transcript. `turns` contains the intervals where each numbered speaker was active. `words` contains each word, its original sample spans and the speaker IDs tied for the most overlap. An empty `speakers` array means no turn covered that word. Speaker numbers start at one and reset for each file. Divide sample coordinates by 16,000 to get seconds, including for files recorded at other rates. Turns can overlap. [Accuracy on labeled meetings](tests/diarization/accuracy/README.md)
 
@@ -168,7 +166,7 @@ cd paraketto
 make paraketto.cuda              # CUTLASS backend (no cuBLAS)
 ```
 
-Prepare the default Ultra weights once, then run `./paraketto.cuda audio.wav`. For English V2 with automatic weight download, run `./paraketto.cuda --model v2 audio.wav`. [Ultra setup](#parakeet-ultra)
+Run `./paraketto.cuda audio.wav` for Ultra or `./paraketto.cuda --model v2 audio.wav` for English V2. The CLI downloads the chosen model on first use.
 
 24, 44.1 and 48 kHz WAVs can be passed directly, including mono/stereo int16 and
 float32 PCM. Both the CPU and CUDA paths match
@@ -252,10 +250,6 @@ measure conversion alone, without model loading or speech recognition.
 
 The FP16 GEMMs come from the [CUTLASS](https://github.com/NVIDIA/cutlass) submodule at `third_party/cutlass` (header-only — nothing to build). The GPU architecture is auto-detected via `nvidia-smi`; override with `make ARCH=sm_XX` if cross-compiling.
 
-Missing V2/V3 weights are downloaded from [HuggingFace](https://huggingface.co/localoptima/paraketto)
-to the cache on first run. Use `--model` to choose a preset and `--weights FILE`
-to override its file.
-
 ### Multilingual (V3)
 
 ```bash
@@ -267,9 +261,7 @@ Supports: bg, cs, da, de, el, en, es, et, fi, fr, hr, hu, it, lt, lv, mt, nl, pl
 
 ### Parakeet Ultra
 
-[Moondream Parakeet Ultra](https://huggingface.co/moondream/parakeet-ultra) is a
-fine-tuned V3 checkpoint with the same architecture and vocabulary. Convert its
-Safetensors checkpoint to our V3 binary format, then use either FP16 backend:
+Moondream Parakeet Ultra is a fine-tuned V3 checkpoint with the same architecture and vocabulary. Both FP16 backends use the published `paraketto-ultra-fp16.bin` directly. To reproduce the conversion from the original Safetensors checkpoint, run the following commands. [Upstream model](https://huggingface.co/moondream/parakeet-ultra)
 
 ```bash
 uvx hf download moondream/parakeet-ultra \
@@ -482,6 +474,7 @@ scripts/export_ultra_weights.py # Safetensors → PRKT FP16 converter (Ultra)
 
 - **[Parakeet TDT 0.6B](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v2)** by NVIDIA — the original ASR model ([V2](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v2) English, [V3](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3) multilingual). This project is a from-scratch C++/CUDA reimplementation of the inference pipeline. Model weights are used under CC-BY-4.0, Copyright NVIDIA Corporation.
 - **[Parakeet Ultra](https://huggingface.co/moondream/parakeet-ultra)** by Moondream — a post-trained V3 checkpoint, also CC-BY-4.0. The optional FP16 converter preserves our V3 inference layout.
+- **Nemotron 3 Diarization** by NVIDIA. Our model repo distributes NVIDIA's original Q8_0 GGUF under OpenMDW 1.1. [Model credits and licenses](https://huggingface.co/localoptima/paraketto#model-licenses)
 - **[CUTLASS](https://github.com/NVIDIA/cutlass)** by NVIDIA — CUDA Templates for Linear Algebra Subroutines, used as a git submodule for FP16 GEMMs (BSD-3-Clause License, Copyright 2017-2026 NVIDIA Corporation & Affiliates)
 - **[cpp-httplib](https://github.com/yhirose/cpp-httplib)** by yhirose — HTTP server (MIT License)
 

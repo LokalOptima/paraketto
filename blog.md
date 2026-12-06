@@ -3402,3 +3402,7 @@ The CLI now selects Ultra by default. With `--diarize`, it looks for NVIDIA's Ne
 ## 2026-12-06 — Readable speaker turns in the file CLI
 
 `--diarize` now writes the speaker label once per turn. `--diarize --jsonl` keeps the full word and speaker timing data. The readable output preserved all 11,659 words from the 87-minute meeting in order, and the JSONL matched the previous CLI output byte for byte. Multi-file checks compared the two formats across V2, V3 and Ultra on CUTLASS and cuBLAS. [Output formats](README.md#speaker-labeled-meeting-transcripts)
+
+## 2026-12-06 — Host the runtime weights together on Hugging Face
+
+Published the converted Ultra FP16 binary and NVIDIA's original Nemotron Q8_0 GGUF alongside V2 and V3 in `localoptima/paraketto`. The CLI pins the model repo revision and verifies each download's SHA-256. A first run on a 30-second meeting excerpt downloaded Ultra and Nemotron into an empty cache. Its speaker-labeled JSONL matched both the cached rerun and the original local weights byte for byte. [Published model files](https://huggingface.co/localoptima/paraketto/tree/faf22c131d28c8eeff851322a2fd65dfdc38d864)

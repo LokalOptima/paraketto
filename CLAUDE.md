@@ -33,10 +33,10 @@ Compilation is CPU-only and always safe.
   the preset filename beside the executable, then the XDG user cache.
   `--weights` overrides the path; without an explicit `--model` it means custom
   weights with architecture auto-detection. Explicit presets verify the header.
-- CLI V2/V3 weights auto-download to `~/.cache/paraketto/` (HF repo `localoptima/paraketto`).
-  Ultra requires `scripts/export_ultra_weights.py`. The file CLI's `--diarize`
-  flag uses the same lookup order for NVIDIA's Nemotron GGUF, then downloads and
-  verifies the pinned checkpoint on a cache miss. `--diarization-weights FILE` overrides it.
+- The CLI downloads V2, V3, Ultra, and the optional Nemotron diarizer from a pinned
+  revision of the `localoptima/paraketto` Hugging Face repo, verifying each SHA-256
+  before caching it. `scripts/export_ultra_weights.py` reproduces the Ultra binary.
+  `--diarization-weights FILE` overrides the GGUF path.
   Binary formats are versioned — `make check-weights` validates the V2 benchmark weights;
   `scripts/repack_weights.py` migrates old files.
 - Benchmark data: `make download-data` (English) / `make download-data-v3` (de/it/fr FLEURS)

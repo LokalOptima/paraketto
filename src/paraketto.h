@@ -55,7 +55,7 @@ static inline void mkdirs(const std::string& path) {
 }
 
 static inline void ensure_file(const std::string& path, const char* url,
-                               void (*verify)(const std::string&) = nullptr) {
+                               const std::function<void(const std::string&)>& verify = {}) {
     if (access(path.c_str(), F_OK) == 0) return;
     std::string dir = path.substr(0, path.rfind('/'));
     if (dir != path && !dir.empty()) mkdirs(dir);

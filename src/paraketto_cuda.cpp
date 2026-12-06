@@ -38,14 +38,14 @@ using namespace paraketto;
 #define BACKEND_NAME "unknown backend"
 #endif
 
-static void verify_diarizer_download(const std::string& path) {
+static void verify_weight_download(const std::string& path, const char* filename, const char* sha256) {
     AVHashContext* hash = nullptr;
     if (av_hash_alloc(&hash, "sha256") < 0) throw Error("Cannot initialize SHA-256");
     uint8_t* data = nullptr;
     size_t size = 0;
     if (av_file_map(path.c_str(), &data, &size, 0, nullptr) < 0) {
         av_hash_freep(&hash);
-        throw Error("Cannot read downloaded diarization weights: " + path);
+        throw Error("Cannot read downloaded weights: " + path);
     }
     av_hash_init(hash);
     av_hash_update(hash, data, size);
@@ -53,8 +53,14 @@ static void verify_diarizer_download(const std::string& path) {
     av_hash_final_hex(hash, digest, sizeof(digest));
     av_file_unmap(data, size);
     av_hash_freep(&hash);
-    if (std::string(reinterpret_cast<const char*>(digest)) != models::diarizer_sha256)
-        throw Error("SHA-256 mismatch for downloaded Nemotron diarization weights");
+    if (std::string(reinterpret_cast<const char*>(digest)) != sha256)
+        throw Error(std::string("SHA-256 mismatch for downloaded ") + filename);
+}
+
+static void ensure_weights(const std::string& path, const char* filename, const char* sha256) {
+    ensure_file(path, models::download_url(filename).c_str(), [=](const std::string& temporary) {
+        verify_weight_download(temporary, filename, sha256);
+    });
 }
 
 // ---------------------------------------------------------------------------
@@ -70,7 +76,7 @@ static int run(int argc, char** argv) {
             "Accepts 16/24/44.1/48 kHz mono or stereo WAV files (int16 or float32).\n"
             "24/44.1/48 kHz conversion selects CPU or CUDA by duration; both match FFmpeg.\n"
             "Files over 120s split near silence and use batched decoding automatically.\n"
-            "Ultra weights need one-time conversion. V2, V3 and diarization weights download on first use.\n"
+            "Missing weights download on first use from localoptima/paraketto on Hugging Face.\n"
             "\n"
             "Options:\n"
             "  --model v2|v3|ultra        Model preset [default: ultra]\n"
@@ -182,21 +188,7 @@ static int run(int argc, char** argv) {
     auto t_main_start = clk::now();
 
     // Explicit weights are never downloaded or replaced.
-    if (!custom_weights) {
-        if (selected_model->download_url[0]) {
-            ensure_file(weights_path, selected_model->download_url);
-        } else if (access(weights_path.c_str(), F_OK) != 0) {
-            fprintf(stderr,
-                "Ultra weights were not found at %s. No converted Ultra download is published.\n"
-                "Prepare them once from the repository:\n"
-                "  uvx hf download moondream/parakeet-ultra --revision "
-                "73175eb7aeb0d82f1e2a6b53b3aabc10a90bcd0b --local-dir scratch/parakeet-ultra\n"
-                "  uv run python scripts/export_ultra_weights.py scratch/parakeet-ultra\n"
-                "Place paraketto-ultra-fp16.bin beside this executable or at the path above,\n"
-                "or supply --model ultra --weights FILE.\n", weights_path.c_str());
-            return 1;
-        }
-    }
+    if (!custom_weights) ensure_weights(weights_path, selected_model->filename, selected_model->sha256);
     // Reject bad files and architecture mismatches before any CUDA context or
     // background prefetch starts, including when --weights precedes --model.
     try {
@@ -210,7 +202,7 @@ static int run(int argc, char** argv) {
     if (diarize) {
         if (diarizer_path.empty()) {
             diarizer_path = models::weights_path(models::diarizer_filename, executable_dir, dir);
-            ensure_file(diarizer_path, models::diarizer_url, verify_diarizer_download);
+            ensure_weights(diarizer_path, models::diarizer_filename, models::diarizer_sha256);
         }
         if (!std::filesystem::is_regular_file(diarizer_path))
             throw Error("Cannot open diarization weights: " + diarizer_path);

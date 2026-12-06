@@ -52,11 +52,8 @@ static void test_presets() {
     require(std::string(v2.filename) == "paraketto-fp16.bin", "V2 filename");
     require(std::string(v3.filename) == "paraketto-v3-fp16.bin", "V3 filename");
     require(std::string(ultra.filename) == "paraketto-ultra-fp16.bin", "Ultra filename");
-    for (const auto* model : {&v2, &v3})
-        require(std::string(model->download_url) ==
-            "https://huggingface.co/localoptima/paraketto/resolve/main/" +
-            std::string(model->filename), "published preset download URL");
-    require(std::string(ultra.download_url).empty(), "Ultra must not invent a download URL");
+    for (const auto* model : {&v2, &v3, &ultra})
+        require(std::string(model->sha256).size() == 64, "published preset SHA-256");
     for (const std::string bad : {"", "v1", "4", "ULTRA", "custom"})
         rejects([&] { (void)preset(bad); }, "unknown model accepted: " + bad);
 }
