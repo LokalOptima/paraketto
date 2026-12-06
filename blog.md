@@ -3350,3 +3350,7 @@ All 66,963,328 raw mel values matched the reference CPU frontend on the full mee
 ## 2026-12-06 — Nemotron projection precision beside a real ASR encoder
 
 Compared the four projections across all 31 layers on captured startup and steady-state windows. All 248 tuned Q8 output hashes matched their originals. Changing just those projections to FP16 CUTLASS reduced equal-work joint time with a real Ultra encoder from 46.57 to 43.02 ms at 265 rows and from 56.01 to 52.40 ms at 530. The FP16 weights require another 87.19 MiB. Full-window accuracy and joint meeting time determine whether this change belongs in the native path. [Experiment](tests/diarization/projections/README.md) · [Measured results](tests/diarization/results/q8-fp16-encoder-load.json)
+
+## 2026-12-06 — Production cross-chunk decoder
+
+Promoted offline batched decoding into the library. It retains emitted symbols per row, collects full decoder traces only when requested, and grows its workspace when a later file needs more rows. The scalar path remains the library default. The production implementation passed the full paired width-two/width-three sweep, reproducing all 25,697 decisions, timestamps and speaker labels against the reference.

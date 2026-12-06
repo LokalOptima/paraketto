@@ -9,6 +9,7 @@
 //        --expt-relaxed-constexpr -c cutlass_gemm.cu -o cutlass_gemm.o
 
 #include "gemm.h"
+#include "cutlass_nt.cuh"
 #include "common.h"
 #include "kernels.h"  // for bias_add_fp16
 
@@ -134,19 +135,6 @@ using GemmNN_128x128_32_s5 = cutlass::gemm::device::Gemm<
     cutlass::gemm::GemmShape<64, 64, 32>,
     cutlass::gemm::GemmShape<16, 8, 16>,
     Epilogue<8>, Swizzle, 5, 8, 8>;
-
-// --- TN (RowMajor A, ColumnMajor B in cuBLAS convention) ---
-
-using GemmTN_64x64_64_s6 = cutlass::gemm::device::Gemm<
-    cutlass::half_t, cutlass::layout::RowMajor,
-    cutlass::half_t, cutlass::layout::ColumnMajor,
-    cutlass::half_t, cutlass::layout::ColumnMajor,
-    cutlass::half_t,
-    cutlass::arch::OpClassTensorOp, cutlass::arch::Sm80,
-    cutlass::gemm::GemmShape<64, 64, 64>,
-    cutlass::gemm::GemmShape<32, 32, 64>,
-    cutlass::gemm::GemmShape<16, 8, 16>,
-    Epilogue<8>, Swizzle, 6, 8, 8>;
 
 // --- Batched GEMM types (single kernel launch for all batches) ---
 
@@ -387,7 +375,7 @@ static void nn_dispatch(cudaStream_t stream,
     } else if (col_m == 3072 || (col_m <= 1024 && col_n >= 128 && col_k == 256)) {
         // Fused QKV (3072x63x1024) and sub conv.6 (1008x256x256): deep pipeline
         run_gemm<GemmNN_64x64_32_s10>(col_m, col_n, col_k, W, ldA, X, ldB, Y, ldC, alpha, beta, stream);
-    } else if (col_n == 1 && col_k <= 640) {
+    } else if ((col_n == 1 && col_k <= 640) || (col_m == 640 && col_k == 640 && col_n <= 64)) {
         // Decoder GEMV (dec_proj 640x1x640): small tile, 3 stages
         run_gemm<GemmNN_64x64_32_s3>(col_m, col_n, col_k, W, ldA, X, ldB, Y, ldC, alpha, beta, stream);
     } else if (col_m >= 2048 && col_n >= 128) {

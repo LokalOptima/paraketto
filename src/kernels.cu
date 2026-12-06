@@ -242,6 +242,8 @@ void add_relu_fp16(const half* a, const half* b, half* y, int n,
 __global__ void dual_argmax_kernel(const half* __restrict__ logits,
                                     int* __restrict__ out,
                                     int vocab_size, int total) {
+    logits += size_t(blockIdx.x) * total;
+    out += 2 * blockIdx.x;
     int tid = threadIdx.x;
     int nthreads = blockDim.x;
 
@@ -364,6 +366,10 @@ __global__ void lstm_cell_kernel(const half* __restrict__ gates,
                                  half* __restrict__ h_out,
                                  half* __restrict__ c_out,
                                  int H) {
+    gates += size_t(blockIdx.y) * 4 * H;
+    c_prev += blockIdx.y * H;
+    h_out += blockIdx.y * H;
+    c_out += blockIdx.y * H;
     int i = blockIdx.x * blockDim.x + threadIdx.x;
     if (i < H) {
         // gates layout: [i, o, f, g] each of size H (ONNX LSTM gate order: iofc)
@@ -425,6 +431,9 @@ void embed_concat_fp16(const half* table, int idx, const half* h,
 __global__ void concat_vectors_kernel(const half* __restrict__ a,
                                        const half* __restrict__ b,
                                        half* __restrict__ out, int D) {
+    a += blockIdx.x * D;
+    b += blockIdx.x * D;
+    out += blockIdx.x * 2 * D;
     int tid = threadIdx.x;
     int D2 = D / 2;
     const half2* a2 = (const half2*)a;
@@ -1074,3 +1083,5 @@ void gather_graph_inputs(const int* command, const half* encoder, const half* em
 }
 
 } // namespace paraketto
+
+#include "chunk_kernels.cuh"

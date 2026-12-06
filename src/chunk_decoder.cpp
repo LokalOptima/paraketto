@@ -5,7 +5,6 @@
 #include "vocab.h"
 #include <algorithm>
 #include <stdexcept>
-#include <fstream>
 
 namespace paraketto {
 void prepare_rows(const RowCommand*, const CudaModel&, const half*, RecurrentBuffers,
@@ -14,12 +13,18 @@ void chunk_lstm(const half*, const half*, half*, half*, int, cudaStream_t);
 void chunk_concat(const half*, const half*, half*, int, cudaStream_t);
 void chunk_argmax(const half*, int2*, int, const ModelConfig&, cudaStream_t);
 
-ChunkDecoder::~ChunkDecoder() {
+ChunkDecoder::~ChunkDecoder() { release(); }
+void ChunkDecoder::release() {
     for (auto item : graphs) cudaGraphExecDestroy(item.second);
     if (device_result) cudaFree(device_result);
     if (host_result) cudaFreeHost(host_result);
     if (commands) cudaFreeHost(commands);
     if (arena) cudaFree(arena);
+    graphs.clear();
+    arena = nullptr;
+    commands = device_commands = nullptr;
+    host_result = device_result = nullptr;
+    capacity = 0;
 }
 void ChunkDecoder::reset() {
     trace.clear();
@@ -32,7 +37,9 @@ void ChunkDecoder::record(int chunk, int frame, int token, int duration, int adv
     trace[chunk].push_back({frame,token,duration,advance});
 }
 void ChunkDecoder::reserve(const CudaModel& m, int rows) {
-    if (capacity || rows < 1) throw std::logic_error("reserve decoder rows once");
+    if (rows < 1 || rows > 64) throw std::invalid_argument("decoder batch width must be 1 through 64");
+    if (rows <= capacity) return;
+    release();
     // All captured device pointers stay stable across groups and batch widths.
     size_t per = size_t(m.T_max) * D_JOINT + 3 * D_JOINT + 14 * D_PRED + m.w->config.d_output;
     CUDA_CHECK(cudaMalloc(&arena, rows * per * sizeof(half)));
@@ -109,6 +116,7 @@ std::string ChunkDecoder::decode(CudaModel& m, TimestampDiagnostics& timing) {
     const auto& cfg = m.w->config;
     const auto vocab = cfg.version == 3 ? VOCAB_V3 : VOCAB_V2;
     std::vector<int> frame(rows), emitted(rows);
+    std::vector<std::vector<Decision>> symbols(rows);
     for (int l = 0; l < 2; ++l) {
         CUDA_CHECK(cudaMemsetAsync(states.h[l],0,rows*D_PRED*sizeof(half),m.stream));
         CUDA_CHECK(cudaMemsetAsync(states.c[l],0,rows*D_PRED*sizeof(half),m.stream));
@@ -130,7 +138,8 @@ std::string ChunkDecoder::decode(CudaModel& m, TimestampDiagnostics& timing) {
             if (symbol) ++emitted[r];
             if (duration > 0) { frame[r] += duration; emitted[r] = 0; }
             else if (!symbol || emitted[r] >= 2) { ++frame[r]; emitted[r] = 0; }
-            record(inputs[r].chunk,start,token,duration,frame[r]-start);
+            if (trace_decisions) record(inputs[r].chunk,start,token,duration,frame[r]-start);
+            if (symbol) symbols[r].push_back({start,token,duration,frame[r]-start});
             bool active = frame[r] < inputs[r].length;
             if (!active) --live;
             commands[r].frame = active ? frame[r] : 0;
@@ -141,11 +150,11 @@ std::string ChunkDecoder::decode(CudaModel& m, TimestampDiagnostics& timing) {
     }
     // Preserve transcript and punctuation/source-map order for independent rows.
     std::string text;
-    for (auto input : inputs) {
+    for (int r = 0; r < rows; ++r) {
+        const auto input = inputs[r];
         std::vector<int> tokens;
         if (!input.length) continue;
-        for (auto [f,t,d,a] : trace.at(input.chunk)) {
-            if (t == cfg.blank_id) continue;
+        for (auto [f,t,d,a] : symbols[r]) {
             tokens.push_back(t);
             if (timing.enabled) timing.token(t,vocab[t],input.chunk,f,d,a);
         }
@@ -157,58 +166,5 @@ std::string ChunkDecoder::decode(CudaModel& m, TimestampDiagnostics& timing) {
     }
     inputs.clear();
     return text;
-}
-
-void ChunkDecoder::measure_gemms(CudaModel& m, const std::string& path) {
-    std::ofstream out;
-    out.exceptions(std::ios::badbit | std::ios::failbit);
-    out.open(path);
-    out << "round,shape,rows,us\n";
-    auto stream = m.stream;
-    struct Events {
-        cudaEvent_t begin{}, end{};
-        ~Events() { if (begin) cudaEventDestroy(begin); if (end) cudaEventDestroy(end); }
-    } events;
-    CUDA_CHECK(cudaEventCreate(&events.begin));
-    CUDA_CHECK(cudaEventCreate(&events.end));
-    const std::array<int,5> widths{1,4,8,16,52};
-    for (int pass = 0; pass < 4; ++pass) {
-        for (size_t j=0; j<widths.size(); ++j) {
-            int rows=widths[pass%2 ? widths.size()-j-1 : j];
-            if (rows>capacity) continue;
-            for (std::string shape : {"lstm","dec_proj","out_proj"}) {
-                auto launch = [&] {
-                    if (shape=="lstm")
-                        gemm_nt(stream,m.w->embed_w,rows,2*D_PRED,m.lstm_combined_w[0],4*D_PRED,gates);
-                    else if (shape=="dec_proj")
-                        gemm_nn(stream,m.w->embed_w,rows,D_PRED,m.w->dec_proj_w,D_JOINT,projection);
-                    else
-                        gemm_nn(stream,m.w->embed_w,rows,D_JOINT,m.w->out_proj_w,m.w->config.d_output,logits);
-                };
-                struct Graph {
-                    cudaGraph_t graph{};
-                    cudaGraphExec_t exec{};
-                    ~Graph() { if (exec) cudaGraphExecDestroy(exec); if (graph) cudaGraphDestroy(graph); }
-                } g;
-                CUDA_CHECK(cudaStreamBeginCapture(stream,cudaStreamCaptureModeThreadLocal));
-                try {
-                    for (int i=0; i<64; ++i) launch();
-                } catch (...) {
-                    cudaStreamEndCapture(stream,&g.graph);
-                    throw;
-                }
-                CUDA_CHECK(cudaStreamEndCapture(stream,&g.graph));
-                CUDA_CHECK(cudaGraphInstantiate(&g.exec,g.graph,0));
-                CUDA_CHECK(cudaGraphLaunch(g.exec,stream));
-                CUDA_CHECK(cudaEventRecord(events.begin,stream));
-                for (int r=0; r<8; ++r) CUDA_CHECK(cudaGraphLaunch(g.exec,stream));
-                CUDA_CHECK(cudaEventRecord(events.end,stream));
-                CUDA_CHECK(cudaEventSynchronize(events.end));
-                float ms=0;
-                CUDA_CHECK(cudaEventElapsedTime(&ms,events.begin,events.end));
-                out << pass << ',' << shape << ',' << rows << ',' << ms*1000/(64*8) << '\n';
-            }
-        }
-    }
 }
 }

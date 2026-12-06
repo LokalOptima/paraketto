@@ -1,4 +1,4 @@
-// Included by the benchmark copy of kernels.cu. The row-wise LSTM and argmax
+// Included by kernels.cu. The row-wise LSTM and argmax
 // wrappers below use the same device kernels as the scalar decoder.
 #include "chunk_decoder.h"
 namespace paraketto {

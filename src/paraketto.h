@@ -11,6 +11,7 @@
 
 #pragma once
 
+#include "chunk_decoder.h"
 #include "conformer.h"      // CudaModel, Weights, model constants
 #include "common.h"      // CUDA_CHECK, mel constants
 #include "wav.h"         // read_wav, WavData
@@ -80,6 +81,8 @@ struct Pipeline {
     Pipeline(const Pipeline&) = delete;
     Pipeline& operator=(const Pipeline&) = delete;
 
+    ChunkDecoder batch;
+    int source_chunk = 0;
     Weights weights;
     CudaModel cuda_model;
     MelSpec mel;
@@ -124,6 +127,9 @@ struct Pipeline {
     // full GPU (Error::cuda == cudaErrorMemoryAllocation).
     std::string transcribe(const float* samples, int num_samples,
                            ChunkCallback on_chunk = nullptr, bool timestamp_diagnostics = false) {
+        if (batch.width < 1 || batch.width > 64) throw Error("decoder batch width must be 1 through 64");
+        batch.reset();
+        source_chunk = 0;
         last_timestamps.reset(timestamp_diagnostics,num_samples);
         const int max_chunk_samples = MAX_MEL_FRAMES * HOP;
         if (num_samples <= max_chunk_samples)
@@ -137,7 +143,11 @@ struct Pipeline {
         std::future<PreparedChunk> pending;
         int n_chunks = (int)splits.size() + 1;
 
+        batch.collecting = batch.width > 1;
+        if (batch.collecting) batch.reserve(cuda_model, std::min(n_chunks,batch.width));
+        int published = 0;
         for (int i = 0; i < n_chunks; i++) {
+            source_chunk = i;
             int end = (i < (int)splits.size()) ? splits[i] : num_samples;
             int len = end - pos;
             if (len <= 0) { pos = end; continue; }
@@ -149,11 +159,21 @@ struct Pipeline {
             enc_ms += last_enc_ms;
             dec_ms += last_dec_ms;
 
+            bool publish = !batch.collecting || (i+1) % batch.width == 0 || i+1 == n_chunks;
+            if (batch.collecting && publish) {
+                if (on_phase) on_phase(Phase::decoding);
+                auto begin = std::chrono::steady_clock::now();
+                chunk_text = batch.decode(cuda_model,last_timestamps);
+                dec_ms += std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-begin).count();
+                if (on_phase) on_phase(Phase::idle);
+            }
             if (!chunk_text.empty()) {
                 if (!result.empty()) result += ' ';
                 result += chunk_text;
             }
-            if (on_chunk) on_chunk(i, n_chunks);
+            if (publish && on_chunk) {
+                for (; published <= i; ++published) on_chunk(published, n_chunks);
+            }
             pos = end;
         }
 
@@ -244,11 +264,13 @@ private:
         CUDA_CHECK(cudaStreamSynchronize(stream));
         auto t_enc = std::chrono::high_resolution_clock::now();
 
-        if (on_phase) on_phase(Phase::decoding);
-        int chunk = int(last_timestamps.chunks.size());
+        if (on_phase && !batch.collecting) on_phase(Phase::decoding);
+        int chunk = last_timestamps.enabled ? int(last_timestamps.chunks.size()) : source_chunk;
         if (last_timestamps.enabled)
             last_timestamps.chunks.push_back({chunk,T,source_offset,int64_t(source_offset)+num_samples,std::move(prepared.source_map)});
-        auto text = decode(T,chunk);
+        std::string text;
+        if (batch.collecting) batch.retain(cuda_model,T,chunk);
+        else text = decode(T,chunk);
         if (on_phase) on_phase(Phase::idle);
         auto t_dec = std::chrono::high_resolution_clock::now();
 
@@ -301,6 +323,10 @@ private:
             int frame = t;
             if (step > 0) { t += step; emitted = 0; }
             else if (token == blank_id || emitted >= 2) { t++; emitted = 0; }
+            if (batch.trace_decisions) {
+                ++batch.iterations;
+                batch.record(chunk,frame,token,step,t-frame);
+            }
             if (last_timestamps.enabled && token != blank_id)
                 last_timestamps.token(token,vocab[token],chunk,frame,step,t-frame);
         }

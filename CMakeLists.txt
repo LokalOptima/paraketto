@@ -30,6 +30,7 @@ option(PARAKETTO_BUILD_LIB_ONLY "Only build the library, skip the executable" OF
 set(LIB_SOURCES
     src/weights.cpp
     src/conformer.cpp
+    src/chunk_decoder.cpp
     src/kernels.cu
     src/audio_resample.cpp
     src/audio_resample_cuda.cu

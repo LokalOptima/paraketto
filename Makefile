@@ -79,10 +79,13 @@ weights-export: scripts/export_weights.py
 	uv run python scripts/export_weights.py
 
 # C++ / CUDA build
-src/kernels.o: src/kernels.cu src/kernels.h src/common.h
+src/kernels.o: src/kernels.cu src/kernels.h src/chunk_kernels.cuh src/chunk_decoder.h src/common.h
 	$(NVCC) $(NVFLAGS) -arch=$(ARCH) -c $< -o $@
 
-SHARED_HEADERS = src/paraketto.h src/model_selection.h src/common.h src/wav.h src/audio_resample.h src/mel.h src/timestamps.h src/vocab.h src/server.h src/web_ui.h src/gpu_status.h
+src/chunk_decoder.o: src/chunk_decoder.cpp src/chunk_decoder.h src/conformer.h src/common.h src/model_defs.h src/kernels.h src/gemm.h src/timestamps.h src/vocab.h src/vocab_v3.h
+	$(CXX) $(CUDA_CXXFLAGS) -c $< -o $@
+
+SHARED_HEADERS = src/chunk_decoder.h src/paraketto.h src/model_selection.h src/common.h src/wav.h src/audio_resample.h src/mel.h src/timestamps.h src/vocab.h src/server.h src/web_ui.h src/gpu_status.h
 
 # Shared CUDA backend flags
 CUDA_CXXFLAGS = -std=c++17 -O3 -march=native -flto=auto -Wno-deprecated-declarations -I$(CUDA_HOME)/include -Ithird_party -Isrc
@@ -110,18 +113,18 @@ src/audio_resample_cuda.o: src/audio_resample_cuda.cu src/audio_resample.h src/c
 CONFORMER_DEPS = src/paraketto_cuda.cpp src/conformer.cpp src/conformer.h src/model_defs.h src/kernels.h src/gemm.h $(SHARED_HEADERS)
 
 # CUTLASS GEMM backend (default — no cuBLAS dependency, cudart only)
-src/cutlass_gemm.o: src/cutlass_gemm.cu src/gemm.h src/kernels.h src/common.h | third_party/cutlass/include
+src/cutlass_gemm.o: src/cutlass_gemm.cu src/cutlass_nt.cuh src/gemm.h src/kernels.h src/common.h | third_party/cutlass/include
 	$(NVCC) $(NVFLAGS) -arch=$(ARCH) $(CUTLASS_INC) -c $< -o $@
 
-paraketto.cuda: $(CONFORMER_DEPS) src/weights.o src/kernels.o src/cutlass_gemm.o src/audio_resample.o $(AUDIO_GPU)
-	$(CXX) $(CUDA_CXXFLAGS) -DBACKEND_NAME='"CUTLASS FP16"' src/paraketto_cuda.cpp src/conformer.cpp src/weights.o src/kernels.o src/cutlass_gemm.o src/audio_resample.o $(AUDIO_GPU) $(CUDA_LDFLAGS) $(AUDIO_LIBS) -o $@
+paraketto.cuda: $(CONFORMER_DEPS) src/chunk_decoder.o src/weights.o src/kernels.o src/cutlass_gemm.o src/audio_resample.o $(AUDIO_GPU)
+	$(CXX) $(CUDA_CXXFLAGS) -DBACKEND_NAME='"CUTLASS FP16"' src/paraketto_cuda.cpp src/conformer.cpp src/chunk_decoder.o src/weights.o src/kernels.o src/cutlass_gemm.o src/audio_resample.o $(AUDIO_GPU) $(CUDA_LDFLAGS) $(AUDIO_LIBS) -o $@
 
 # cuBLAS GEMM backend (faster on some shapes, requires libcublas)
 src/cublas_gemm.o: src/cublas_gemm.cu src/gemm.h src/kernels.h src/common.h
 	$(NVCC) $(NVFLAGS) -arch=$(ARCH) -c $< -o $@
 
-paraketto.cublas: $(CONFORMER_DEPS) src/weights.o src/kernels.o src/cublas_gemm.o src/audio_resample.o $(AUDIO_GPU)
-	$(CXX) $(CUDA_CXXFLAGS) -DBACKEND_NAME='"cuBLAS FP16"' src/paraketto_cuda.cpp src/conformer.cpp src/weights.o src/kernels.o src/cublas_gemm.o src/audio_resample.o $(AUDIO_GPU) $(CUDA_LDFLAGS) $(AUDIO_LIBS) -lcublas -lcublasLt -o $@
+paraketto.cublas: $(CONFORMER_DEPS) src/chunk_decoder.o src/weights.o src/kernels.o src/cublas_gemm.o src/audio_resample.o $(AUDIO_GPU)
+	$(CXX) $(CUDA_CXXFLAGS) -DBACKEND_NAME='"cuBLAS FP16"' src/paraketto_cuda.cpp src/conformer.cpp src/chunk_decoder.o src/weights.o src/kernels.o src/cublas_gemm.o src/audio_resample.o $(AUDIO_GPU) $(CUDA_LDFLAGS) $(AUDIO_LIBS) -lcublas -lcublasLt -o $@
 
 # Convert existing weight files to current format (run once after updating)
 repack: $(WEIGHTS)
@@ -207,7 +210,7 @@ $(DIAR_BUILD)/hooks.so: $(DIAR_TEST)/phase_gate.cpp $(DIAR_TEST)/phase_gate.h $(
 	@mkdir -p $(@D)
 	$(CXX) -std=c++17 -O3 -shared -fPIC -pthread -I$(CUDA_HOME)/include $(filter %.cpp,$^) -L$(CUDA_HOME)/lib64 -lcudart -ldl -o $@
 
-$(DIAR_BUILD)/bench: $(DIAR_TEST)/bench.cpp $(DIAR_TEST)/q8/fingerprint.h $(DIAR_BUILD)/hooks.so $(CONFORMER_DEPS) src/weights.o src/kernels.o src/cutlass_gemm.o src/audio_resample.o $(AUDIO_GPU)
+$(DIAR_BUILD)/bench: $(DIAR_TEST)/bench.cpp $(DIAR_TEST)/q8/fingerprint.h $(DIAR_BUILD)/hooks.so $(CONFORMER_DEPS) src/chunk_decoder.o src/weights.o src/kernels.o src/cutlass_gemm.o src/audio_resample.o $(AUDIO_GPU)
 	@test -f "$(NEMO_SDK)/include/nemo_speech/diar.h" || { echo "Use tests/diarization/run.sh with the v0.3.1 CUDA SDK"; exit 1; }
 	$(CXX) $(CUDA_CXXFLAGS) -I"$(NEMO_SDK)/include" $< src/conformer.cpp $(filter %.o,$^) \
 	    -L$(@D) -l:hooks.so -L"$(NEMO_SDK)/lib" -lnemo_speech_asr_c -Wl,-rpath-link,"$(NEMO_SDK)/lib" \

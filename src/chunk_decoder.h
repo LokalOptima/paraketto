@@ -16,12 +16,11 @@ struct ChunkDecoder {
     using Decision = std::array<int,4>; // source frame, token, predicted duration, actual advance
     std::vector<std::vector<Decision>> trace;
     int width = 1, iterations = 0;
-    bool collecting = false;
+    bool collecting = false, trace_decisions = false;
     void reset();
     void reserve(const CudaModel& model, int rows);
     void retain(const CudaModel& model, int frames, int chunk);
     std::string decode(CudaModel& model, TimestampDiagnostics& timing);
-    void measure_gemms(CudaModel& model, const std::string& path);
     void record(int chunk, int frame, int token, int duration, int advance);
     ChunkDecoder() = default;
     ChunkDecoder(const ChunkDecoder&) = delete;
@@ -29,6 +28,7 @@ struct ChunkDecoder {
     ~ChunkDecoder();
 
 private:
+    void release();
     struct Input { int length, chunk; };
     std::vector<Input> inputs;
     std::map<std::pair<int,bool>,cudaGraphExec_t> graphs;

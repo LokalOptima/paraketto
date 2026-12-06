@@ -1,14 +1,24 @@
 --- a/src/paraketto.h
 +++ b/src/paraketto.h
-@@ -11,6 +11,7 @@
+@@ -11,7 +11,7 @@
 
  #pragma once
 
+-#include "chunk_decoder.h"
 +#include "batch_decoder.h"
  #include "conformer.h"      // CudaModel, Weights, model constants
  #include "common.h"      // CUDA_CHECK, mel constants
  #include "wav.h"         // read_wav, WavData
-@@ -114,6 +115,7 @@
+@@ -81,8 +81,6 @@
+     Pipeline(const Pipeline&) = delete;
+     Pipeline& operator=(const Pipeline&) = delete;
+
+-    ChunkDecoder batch;
+-    int source_chunk = 0;
+     Weights weights;
+     CudaModel cuda_model;
+     MelSpec mel;
+@@ -117,6 +115,7 @@
 
      enum class Phase { preprocessing, encoding, decoding, idle };
      void (*on_phase)(Phase) = nullptr;
@@ -16,15 +26,69 @@
      TimestampDiagnostics last_timestamps;
 
      bool prepare_next_chunk = true;
-@@ -124,6 +126,7 @@
+@@ -127,8 +126,7 @@
      // full GPU (Error::cuda == cudaErrorMemoryAllocation).
      std::string transcribe(const float* samples, int num_samples,
                             ChunkCallback on_chunk = nullptr, bool timestamp_diagnostics = false) {
+-        batch.reset();
+-        source_chunk = 0;
 +        batch->reset_counts();
          last_timestamps.reset(timestamp_diagnostics,num_samples);
          const int max_chunk_samples = MAX_MEL_FRAMES * HOP;
          if (num_samples <= max_chunk_samples)
-@@ -266,6 +269,8 @@
+@@ -142,11 +140,7 @@
+         std::future<PreparedChunk> pending;
+         int n_chunks = (int)splits.size() + 1;
+
+-        batch.collecting = batch.width > 1;
+-        if (batch.collecting) batch.reserve(cuda_model, std::min(n_chunks,batch.width));
+-        int published = 0;
+         for (int i = 0; i < n_chunks; i++) {
+-            source_chunk = i;
+             int end = (i < (int)splits.size()) ? splits[i] : num_samples;
+             int len = end - pos;
+             if (len <= 0) { pos = end; continue; }
+@@ -158,21 +152,11 @@
+             enc_ms += last_enc_ms;
+             dec_ms += last_dec_ms;
+
+-            bool publish = !batch.collecting || (i+1) % batch.width == 0 || i+1 == n_chunks;
+-            if (batch.collecting && publish) {
+-                if (on_phase) on_phase(Phase::decoding);
+-                auto begin = std::chrono::steady_clock::now();
+-                chunk_text = batch.decode(cuda_model,last_timestamps);
+-                dec_ms += std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-begin).count();
+-                if (on_phase) on_phase(Phase::idle);
+-            }
+             if (!chunk_text.empty()) {
+                 if (!result.empty()) result += ' ';
+                 result += chunk_text;
+             }
+-            if (publish && on_chunk) {
+-                for (; published <= i; ++published) on_chunk(published, n_chunks);
+-            }
++            if (on_chunk) on_chunk(i, n_chunks);
+             pos = end;
+         }
+
+@@ -263,13 +247,11 @@
+         CUDA_CHECK(cudaStreamSynchronize(stream));
+         auto t_enc = std::chrono::high_resolution_clock::now();
+
+-        if (on_phase && !batch.collecting) on_phase(Phase::decoding);
+-        int chunk = last_timestamps.enabled ? int(last_timestamps.chunks.size()) : source_chunk;
++        if (on_phase) on_phase(Phase::decoding);
++        int chunk = int(last_timestamps.chunks.size());
+         if (last_timestamps.enabled)
+             last_timestamps.chunks.push_back({chunk,T,source_offset,int64_t(source_offset)+num_samples,std::move(prepared.source_map)});
+-        std::string text;
+-        if (batch.collecting) batch.retain(cuda_model,T,chunk);
+-        else text = decode(T,chunk);
++        auto text = decode(T,chunk);
+         if (on_phase) on_phase(Phase::idle);
+         auto t_dec = std::chrono::high_resolution_clock::now();
+
+@@ -287,6 +269,8 @@
          const int d_output = weights.config.d_output;
          const char* const* vocab = (weights.config.version == 3) ? VOCAB_V3 : VOCAB_V2;
 
@@ -33,7 +97,7 @@
          std::vector<int> tokens;
          int last_token = blank_id;
          int t = 0, emitted = 0;
-@@ -273,6 +278,7 @@
+@@ -294,6 +278,7 @@
          int argmax_host[2];
 
          while (t < enc_len) {
@@ -41,10 +105,14 @@
              if (cuda_model.use_step_graph) {
                  const int* result = cuda_model.replay_step(t, last_token);
                  argmax_host[0] = result[0];
-@@ -301,6 +307,7 @@
+@@ -322,10 +307,7 @@
              int frame = t;
              if (step > 0) { t += step; emitted = 0; }
              else if (token == blank_id || emitted >= 2) { t++; emitted = 0; }
+-            if (batch.trace_decisions) {
+-                ++batch.iterations;
+-                batch.record(chunk,frame,token,step,t-frame);
+-            }
 +            if (batch->trace_steps) batch->trace.push_back({chunk,frame,token,step,t-frame});
              if (last_timestamps.enabled && token != blank_id)
                  last_timestamps.token(token,vocab[token],chunk,frame,step,t-frame);
@@ -82,7 +150,7 @@
 
 --- a/src/kernels.cu
 +++ b/src/kernels.cu
-@@ -239,7 +239,7 @@
+@@ -239,11 +239,9 @@
  //   One block, 256 threads, warp-level reduction.
  // ---------------------------------------------------------------------------
 
@@ -90,23 +158,48 @@
 +__device__ static void dual_argmax_block(const half* __restrict__ logits,
                                      int* __restrict__ out,
                                      int vocab_size, int total) {
+-    logits += size_t(blockIdx.x) * total;
+-    out += 2 * blockIdx.x;
      int tid = threadIdx.x;
-@@ -308,6 +308,10 @@
-         }
-         if (lane == 0) out[1] = best_idx;
+     int nthreads = blockDim.x;
+
+@@ -312,6 +310,10 @@
      }
-+}
-+
+ }
+
 +__global__ void dual_argmax_kernel(const half* logits, int* out, int vocab, int total) {
 +    dual_argmax_block(logits, out, vocab, total);
- }
-
++}
++
  void dual_argmax_fp16(const half* logits, int* out,
-@@ -1074,3 +1078,5 @@
- }
+                        int vocab_size, int total, cudaStream_t stream) {
+     dual_argmax_kernel<<<1, 256, 0, stream>>>(logits, out, vocab_size, total);
+@@ -366,10 +368,6 @@
+                                  half* __restrict__ h_out,
+                                  half* __restrict__ c_out,
+                                  int H) {
+-    gates += size_t(blockIdx.y) * 4 * H;
+-    c_prev += blockIdx.y * H;
+-    h_out += blockIdx.y * H;
+-    c_out += blockIdx.y * H;
+     int i = blockIdx.x * blockDim.x + threadIdx.x;
+     if (i < H) {
+         // gates layout: [i, o, f, g] each of size H (ONNX LSTM gate order: iofc)
+@@ -431,9 +429,6 @@
+ __global__ void concat_vectors_kernel(const half* __restrict__ a,
+                                        const half* __restrict__ b,
+                                        half* __restrict__ out, int D) {
+-    a += blockIdx.x * D;
+-    b += blockIdx.x * D;
+-    out += blockIdx.x * 2 * D;
+     int tid = threadIdx.x;
+     int D2 = D / 2;
+     const half2* a2 = (const half2*)a;
+@@ -1084,4 +1079,4 @@
 
  } // namespace paraketto
-+
+
+-#include "chunk_kernels.cuh"
 +#include "device_steps.cuh"
 --- a/tests/diarization/bench.cpp
 +++ b/tests/diarization/bench.cpp
