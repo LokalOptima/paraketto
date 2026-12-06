@@ -47,13 +47,13 @@ The CSV files record four trials per case for each of two fresh processes. The J
 
 `SortformerWindow` accepts `SortformerProjection::cutlass_fp16` for the four projections in every transformer layer. The stack and speaker projection retain Q8, so the two variants use identical stacked embeddings. Inputs are the exact mel and cache tensors captured from the released SDK. Within a window, the candidate’s own outputs feed every subsequent layer. Each measured trial replays a complete captured window four times on one stream and optionally runs one unchanged Paraketto Ultra encoder pass on another. An untimed eager pass supplies the per-backend reference for byte-level checks after every graph trial. The native test needs no SDK libraries at run time.
 
-The table uses the native register-tiled attention and corrected RoPE implementation on the private meeting. It averages the two independent process medians, with four paired trials per process.
+The table uses the native register-tiled attention, corrected RoPE and tuned in-register Q8 reduction on the private meeting. It averages the two independent process medians, with four paired trials per process.
 
 | Native model input | Q8 solo ms/window | FP16 solo ms/window | Q8 4 windows + encoder ms | FP16 4 windows + encoder ms |
 |---|---:|---:|---:|---:|
-| First, 265 rows | 3.385 | 2.469 | 45.23 | 40.77 |
-| Steady, 530 rows | 5.618 | 4.249 | 54.22 | 47.81 |
-| Final, 451 rows | 4.938 | 3.444 | 51.30 | 45.33 |
+| First, 265 rows | 2.876 | 2.469 | 42.13 | 40.84 |
+| Steady, 530 rows | 4.595 | 4.254 | 49.31 | 47.93 |
+| Final, 451 rows | 3.796 | 3.447 | 46.76 | 45.37 |
 
 Across nine independent public windows from AMI and NOTSOFAR, FP16 and Q8 differed by 0.000663 mean absolute probability over 149,384 emitted speaker-slot values. The maximum difference was 0.06296, and 50 values crossed 0.5. Both produced 71 excerpt-local turns, of which 60 had identical endpoints. The largest boundary shift was 80 ms. Against the released SDK, native Q8 achieved 0.00000396 mean absolute probability difference and reproduced 70 of 71 turns exactly, with one endpoint shifting by 10 ms. Inputs for both variants include the same SDK speaker-cache rows, so this test isolates arithmetic within each window. Whole-meeting benchmark and accuracy results use each variant’s own cache.
 

@@ -90,7 +90,7 @@ struct Block {
 };
 
 struct Workspace {
-    DeviceBuffer<float> residual, norm, qkv, ff, attention, partials, projected;
+    DeviceBuffer<float> residual, norm, qkv, ff, attention, projected;
     DeviceBuffer<int8_t> quantized;
     DeviceBuffer<float> scales, flash;
     DeviceBuffer<float2> exponents;
@@ -105,8 +105,6 @@ struct Workspace {
         attention.reserve(size_t(tokens)*channels);
         // The stack (1024 to 512) and speaker projection (512 to 192) always use Q8.
         const size_t q8_input = fp16 ? 1024 : 2048;
-        const size_t q8_output = fp16 ? 512 : 2048;
-        partials.reserve(size_t(tokens)*q8_output*4);
         if (fp16) {
             linear_input.reserve(size_t(tokens)*2048);
             linear_output.reserve(size_t(tokens)*2048);
@@ -134,19 +132,25 @@ void linear(const Linear& weight, const float* input, float* output, int rows,
                         scratch.linear_input.data, scratch.linear_output.data, stream);
         return;
     }
-    const int padded = (rows+63)/64*64;
-    skq8_quantize<<<blocks(size_t(rows+7)/8*8*weight.in),256,0,stream>>>(
-        input,scratch.quantized.data,scratch.scales.data,weight.in,rows);
-    int split = 1;
-    while (split < 4 && weight.out/32*split < 128 && weight.in % (128*split*2) == 0) split *= 2;
-    const dim3 grid(weight.out/32,split,padded/64);
-    skq8_gemm<<<grid,256,SKQ8_STAGES*SKQ8_STAGE_BYTES,stream>>>(
-        weight.weights.data,weight.scales.data,scratch.quantized.data,scratch.scales.data,
-        weight.bias.data,split == 1 ? output : scratch.partials.data,weight.out,rows,weight.in,padded);
-    if (split != 1) {
-        const size_t size = size_t(rows)*weight.out;
-        skq8_reduce_splitk<<<blocks(size),256,0,stream>>>(scratch.partials.data,output,size,split);
+    const int active_rows = (rows + 7) / 8 * 8;
+    const int q8_blocks = weight.in / 32;
+    const int grid_size = blocks(size_t(active_rows) * weight.in / 4);
+    auto* quantized = reinterpret_cast<char4*>(scratch.quantized.data);
+    if (reinterpret_cast<uintptr_t>(input) % alignof(float4) == 0) {
+        skq8_quantize_four<true><<<grid_size, 256, 0, stream>>>(
+            input, quantized, scratch.scales.data, q8_blocks, rows);
+    } else {
+        skq8_quantize_four<false><<<grid_size, 256, 0, stream>>>(
+            input, quantized, scratch.scales.data, q8_blocks, rows);
     }
+    int logical_splits = 1;
+    while (logical_splits < 4 && weight.out / 32 * logical_splits < 128 &&
+           weight.in % (SKQ8_KSTEP * logical_splits * 2) == 0)
+        logical_splits *= 2;
+    const dim3 grid(weight.out / 32, 1, (rows + SKQ8_NPAD - 1) / SKQ8_NPAD);
+    skq8_gemm_local<<<grid, SKQ8_WARPS * 32, SKQ8_STAGES * SKQ8_STAGE_BYTES, stream>>>(
+        weight.weights.data, weight.scales.data, scratch.quantized.data, scratch.scales.data,
+        weight.bias.data, output, weight.out, rows, weight.in, active_rows, logical_splits);
 }
 
 __global__ void norm_kernel(const float* x, const float* scale, const float* shift, float* out) {
@@ -319,7 +323,7 @@ struct SortformerWindow::Impl {
         CUDA_CHECK(cudaGetDeviceProperties(&hardware,device));
         resident_blocks = 2 * hardware.multiProcessorCount;
         if (hardware.major<8) throw std::runtime_error("Native Q8 diarization requires CUDA SM80 or later");
-        CUDA_CHECK(cudaFuncSetAttribute(skq8_gemm,cudaFuncAttributeMaxDynamicSharedMemorySize,
+        CUDA_CHECK(cudaFuncSetAttribute(skq8_gemm_local,cudaFuncAttributeMaxDynamicSharedMemorySize,
                                         SKQ8_STAGES*SKQ8_STAGE_BYTES));
         scoring.silence_rows_per_speaker=int(f.integer("sortformer.scoring.spkcache_sil_frames_per_spk"));
         scoring.probability_floor=f.real("sortformer.scoring.pred_score_threshold");

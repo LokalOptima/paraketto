@@ -6,72 +6,72 @@
     "timings": {
       "none_encoder": {
         "forward": {
-          "wall_ms": 35.14185,
-          "encoder_ms": 35.128,
+          "wall_ms": 35.266850000000005,
+          "encoder_ms": 35.2571,
           "per_window_ms": 0.0,
           "overlap_ms": 0.0
         },
         "reverse": {
-          "wall_ms": 35.2873,
-          "encoder_ms": 35.277100000000004,
+          "wall_ms": 35.318,
+          "encoder_ms": 35.30545,
           "per_window_ms": 0.0,
           "overlap_ms": 0.0
         }
       },
       "q8_solo": {
         "forward": {
-          "wall_ms": 13.69005,
+          "wall_ms": 11.607949999999999,
           "encoder_ms": 0.0,
-          "per_window_ms": 3.3965,
+          "per_window_ms": 2.866335,
           "overlap_ms": 0.0
         },
         "reverse": {
-          "wall_ms": 13.58695,
+          "wall_ms": 11.659,
           "encoder_ms": 0.0,
-          "per_window_ms": 3.3735799999999996,
+          "per_window_ms": 2.88631,
           "overlap_ms": 0.0
         }
       },
       "q8_shared": {
         "forward": {
-          "wall_ms": 45.203450000000004,
-          "encoder_ms": 36.77025,
-          "per_window_ms": 11.271650000000001,
-          "overlap_ms": 36.7635
+          "wall_ms": 42.082499999999996,
+          "encoder_ms": 37.02405,
+          "per_window_ms": 10.484200000000001,
+          "overlap_ms": 36.974000000000004
         },
         "reverse": {
-          "wall_ms": 45.2523,
-          "encoder_ms": 36.8787,
-          "per_window_ms": 11.280550000000002,
-          "overlap_ms": 36.86665
+          "wall_ms": 42.17485,
+          "encoder_ms": 37.11825,
+          "per_window_ms": 10.5189,
+          "overlap_ms": 37.08975
         }
       },
       "fp16_solo": {
         "forward": {
-          "wall_ms": 9.95626,
+          "wall_ms": 10.043,
           "encoder_ms": 0.0,
-          "per_window_ms": 2.46733,
+          "per_window_ms": 2.46664,
           "overlap_ms": 0.0
         },
         "reverse": {
-          "wall_ms": 9.99917,
+          "wall_ms": 10.019,
           "encoder_ms": 0.0,
-          "per_window_ms": 2.47086,
+          "per_window_ms": 2.470655,
           "overlap_ms": 0.0
         }
       },
       "fp16_shared": {
         "forward": {
-          "wall_ms": 40.6734,
-          "encoder_ms": 36.306349999999995,
-          "per_window_ms": 10.13485,
-          "overlap_ms": 36.281400000000005
+          "wall_ms": 40.831900000000005,
+          "encoder_ms": 36.46885,
+          "per_window_ms": 10.1783,
+          "overlap_ms": 36.45495
         },
         "reverse": {
-          "wall_ms": 40.86595,
-          "encoder_ms": 36.46685,
-          "per_window_ms": 10.18455,
-          "overlap_ms": 36.45785
+          "wall_ms": 40.85085,
+          "encoder_ms": 36.464299999999994,
+          "per_window_ms": 10.1768,
+          "overlap_ms": 36.44025
         }
       }
     },
@@ -121,72 +121,72 @@
     "timings": {
       "none_encoder": {
         "forward": {
-          "wall_ms": 35.15445,
-          "encoder_ms": 35.14345,
+          "wall_ms": 35.295500000000004,
+          "encoder_ms": 35.283500000000004,
           "per_window_ms": 0.0,
           "overlap_ms": 0.0
         },
         "reverse": {
-          "wall_ms": 35.2836,
-          "encoder_ms": 35.2702,
+          "wall_ms": 35.2906,
+          "encoder_ms": 35.27865,
           "per_window_ms": 0.0,
           "overlap_ms": 0.0
         }
       },
       "q8_solo": {
         "forward": {
-          "wall_ms": 22.526899999999998,
+          "wall_ms": 18.54345,
           "encoder_ms": 0.0,
-          "per_window_ms": 5.594165,
+          "per_window_ms": 4.597415,
           "overlap_ms": 0.0
         },
         "reverse": {
-          "wall_ms": 22.6104,
+          "wall_ms": 18.5066,
           "encoder_ms": 0.0,
-          "per_window_ms": 5.641135,
+          "per_window_ms": 4.5952649999999995,
           "overlap_ms": 0.0
         }
       },
       "q8_shared": {
         "forward": {
-          "wall_ms": 54.0905,
-          "encoder_ms": 36.944,
-          "per_window_ms": 13.477,
-          "overlap_ms": 36.888000000000005
+          "wall_ms": 49.26865,
+          "encoder_ms": 37.72535,
+          "per_window_ms": 12.274899999999999,
+          "overlap_ms": 37.69305
         },
         "reverse": {
-          "wall_ms": 54.3442,
-          "encoder_ms": 37.09265,
-          "per_window_ms": 13.554950000000002,
-          "overlap_ms": 37.0797
+          "wall_ms": 49.4823,
+          "encoder_ms": 37.96835,
+          "per_window_ms": 12.332699999999999,
+          "overlap_ms": 37.92845
         }
       },
       "fp16_solo": {
         "forward": {
-          "wall_ms": 17.095750000000002,
+          "wall_ms": 17.168950000000002,
           "encoder_ms": 0.0,
-          "per_window_ms": 4.241875,
+          "per_window_ms": 4.25086,
           "overlap_ms": 0.0
         },
         "reverse": {
-          "wall_ms": 17.10645,
+          "wall_ms": 17.15355,
           "encoder_ms": 0.0,
-          "per_window_ms": 4.252335,
+          "per_window_ms": 4.2517499999999995,
           "overlap_ms": 0.0
         }
       },
       "fp16_shared": {
         "forward": {
-          "wall_ms": 47.7502,
-          "encoder_ms": 37.052949999999996,
-          "per_window_ms": 11.9058,
-          "overlap_ms": 37.02295
+          "wall_ms": 47.9173,
+          "encoder_ms": 37.2017,
+          "per_window_ms": 11.943349999999999,
+          "overlap_ms": 37.16975
         },
         "reverse": {
-          "wall_ms": 47.87135,
-          "encoder_ms": 37.16195,
-          "per_window_ms": 11.93455,
-          "overlap_ms": 37.1346
+          "wall_ms": 47.96525,
+          "encoder_ms": 37.25015,
+          "per_window_ms": 11.9601,
+          "overlap_ms": 37.2398
         }
       }
     },
@@ -236,72 +236,72 @@
     "timings": {
       "none_encoder": {
         "forward": {
-          "wall_ms": 35.17465,
-          "encoder_ms": 35.15435,
+          "wall_ms": 35.30185,
+          "encoder_ms": 35.28855,
           "per_window_ms": 0.0,
           "overlap_ms": 0.0
         },
         "reverse": {
-          "wall_ms": 35.300399999999996,
-          "encoder_ms": 35.28725,
+          "wall_ms": 35.29765,
+          "encoder_ms": 35.284400000000005,
           "per_window_ms": 0.0,
           "overlap_ms": 0.0
         }
       },
       "q8_solo": {
         "forward": {
-          "wall_ms": 22.5291,
+          "wall_ms": 18.540300000000002,
           "encoder_ms": 0.0,
-          "per_window_ms": 5.5952850000000005,
+          "per_window_ms": 4.595435,
           "overlap_ms": 0.0
         },
         "reverse": {
-          "wall_ms": 22.673949999999998,
+          "wall_ms": 18.51705,
           "encoder_ms": 0.0,
-          "per_window_ms": 5.64161,
+          "per_window_ms": 4.595275,
           "overlap_ms": 0.0
         }
       },
       "q8_shared": {
         "forward": {
-          "wall_ms": 54.09115,
-          "encoder_ms": 36.97795,
-          "per_window_ms": 13.488900000000001,
-          "overlap_ms": 36.94555
+          "wall_ms": 49.27165,
+          "encoder_ms": 37.6865,
+          "per_window_ms": 12.28255,
+          "overlap_ms": 37.65255
         },
         "reverse": {
-          "wall_ms": 54.351699999999994,
-          "encoder_ms": 37.1042,
-          "per_window_ms": 13.559149999999999,
-          "overlap_ms": 37.075450000000004
+          "wall_ms": 49.34075,
+          "encoder_ms": 37.8369,
+          "per_window_ms": 12.300899999999999,
+          "overlap_ms": 37.81265
         }
       },
       "fp16_solo": {
         "forward": {
-          "wall_ms": 17.08705,
+          "wall_ms": 17.12075,
           "encoder_ms": 0.0,
-          "per_window_ms": 4.24461,
+          "per_window_ms": 4.2547999999999995,
           "overlap_ms": 0.0
         },
         "reverse": {
-          "wall_ms": 17.14495,
+          "wall_ms": 17.124299999999998,
           "encoder_ms": 0.0,
-          "per_window_ms": 4.25385,
+          "per_window_ms": 4.252655,
           "overlap_ms": 0.0
         }
       },
       "fp16_shared": {
         "forward": {
-          "wall_ms": 47.76275,
-          "encoder_ms": 37.0496,
-          "per_window_ms": 11.9164,
-          "overlap_ms": 37.039649999999995
+          "wall_ms": 47.9079,
+          "encoder_ms": 37.1759,
+          "per_window_ms": 11.93905,
+          "overlap_ms": 37.1466
         },
         "reverse": {
-          "wall_ms": 47.864000000000004,
-          "encoder_ms": 37.14985,
-          "per_window_ms": 11.931249999999999,
-          "overlap_ms": 37.12715
+          "wall_ms": 47.9416,
+          "encoder_ms": 37.18755,
+          "per_window_ms": 11.9509,
+          "overlap_ms": 37.1325
         }
       }
     },
@@ -351,72 +351,72 @@
     "timings": {
       "none_encoder": {
         "forward": {
-          "wall_ms": 35.177800000000005,
-          "encoder_ms": 35.164699999999996,
+          "wall_ms": 35.31345,
+          "encoder_ms": 35.300349999999995,
           "per_window_ms": 0.0,
           "overlap_ms": 0.0
         },
         "reverse": {
-          "wall_ms": 35.28435,
-          "encoder_ms": 35.26995,
+          "wall_ms": 35.28485,
+          "encoder_ms": 35.27160000000001,
           "per_window_ms": 0.0,
           "overlap_ms": 0.0
         }
       },
       "q8_solo": {
         "forward": {
-          "wall_ms": 19.82965,
+          "wall_ms": 15.36655,
           "encoder_ms": 0.0,
-          "per_window_ms": 4.920565,
+          "per_window_ms": 3.79731,
           "overlap_ms": 0.0
         },
         "reverse": {
-          "wall_ms": 19.9545,
+          "wall_ms": 15.248750000000001,
           "encoder_ms": 0.0,
-          "per_window_ms": 4.95522,
+          "per_window_ms": 3.79428,
           "overlap_ms": 0.0
         }
       },
       "q8_shared": {
         "forward": {
-          "wall_ms": 51.1862,
-          "encoder_ms": 37.0577,
-          "per_window_ms": 12.763950000000001,
-          "overlap_ms": 37.0137
+          "wall_ms": 46.774100000000004,
+          "encoder_ms": 37.6746,
+          "per_window_ms": 11.6495,
+          "overlap_ms": 37.643150000000006
         },
         "reverse": {
-          "wall_ms": 51.405,
-          "encoder_ms": 37.156400000000005,
-          "per_window_ms": 12.8112,
-          "overlap_ms": 37.12895
+          "wall_ms": 46.73635,
+          "encoder_ms": 37.77695,
+          "per_window_ms": 11.6547,
+          "overlap_ms": 37.76745
         }
       },
       "fp16_solo": {
         "forward": {
-          "wall_ms": 13.9155,
+          "wall_ms": 13.899899999999999,
           "encoder_ms": 0.0,
-          "per_window_ms": 3.43917,
+          "per_window_ms": 3.446005,
           "overlap_ms": 0.0
         },
         "reverse": {
-          "wall_ms": 13.931049999999999,
+          "wall_ms": 13.853200000000001,
           "encoder_ms": 0.0,
-          "per_window_ms": 3.44841,
+          "per_window_ms": 3.4475249999999997,
           "overlap_ms": 0.0
         }
       },
       "fp16_shared": {
         "forward": {
-          "wall_ms": 45.233850000000004,
-          "encoder_ms": 36.55495,
-          "per_window_ms": 11.2603,
-          "overlap_ms": 36.4867
+          "wall_ms": 45.349000000000004,
+          "encoder_ms": 36.66135,
+          "per_window_ms": 11.30735,
+          "overlap_ms": 36.6545
         },
         "reverse": {
-          "wall_ms": 45.4234,
-          "encoder_ms": 36.722849999999994,
-          "per_window_ms": 11.32005,
-          "overlap_ms": 36.69795
+          "wall_ms": 45.3981,
+          "encoder_ms": 36.6978,
+          "per_window_ms": 11.31845,
+          "overlap_ms": 36.6886
         }
       }
     },
@@ -466,72 +466,72 @@
     "timings": {
       "none_encoder": {
         "forward": {
-          "wall_ms": 35.1888,
-          "encoder_ms": 35.17035,
+          "wall_ms": 35.304,
+          "encoder_ms": 35.289,
           "per_window_ms": 0.0,
           "overlap_ms": 0.0
         },
         "reverse": {
-          "wall_ms": 35.2855,
-          "encoder_ms": 35.26745,
+          "wall_ms": 35.3052,
+          "encoder_ms": 35.2914,
           "per_window_ms": 0.0,
           "overlap_ms": 0.0
         }
       },
       "q8_solo": {
         "forward": {
-          "wall_ms": 13.5384,
+          "wall_ms": 11.66005,
           "encoder_ms": 0.0,
-          "per_window_ms": 3.36048,
+          "per_window_ms": 2.88044,
           "overlap_ms": 0.0
         },
         "reverse": {
-          "wall_ms": 13.63095,
+          "wall_ms": 11.66255,
           "encoder_ms": 0.0,
-          "per_window_ms": 3.37338,
+          "per_window_ms": 2.8838,
           "overlap_ms": 0.0
         }
       },
       "q8_shared": {
         "forward": {
-          "wall_ms": 45.112049999999996,
-          "encoder_ms": 36.777249999999995,
-          "per_window_ms": 11.24325,
-          "overlap_ms": 36.7359
+          "wall_ms": 42.1807,
+          "encoder_ms": 37.1062,
+          "per_window_ms": 10.50835,
+          "overlap_ms": 37.0557
         },
         "reverse": {
-          "wall_ms": 45.2354,
-          "encoder_ms": 36.85935,
-          "per_window_ms": 11.278099999999998,
-          "overlap_ms": 36.8518
+          "wall_ms": 42.2084,
+          "encoder_ms": 37.1357,
+          "per_window_ms": 10.5166,
+          "overlap_ms": 37.100300000000004
         }
       },
       "fp16_solo": {
         "forward": {
-          "wall_ms": 10.016449999999999,
+          "wall_ms": 10.055,
           "encoder_ms": 0.0,
-          "per_window_ms": 2.46659,
+          "per_window_ms": 2.4691099999999997,
           "overlap_ms": 0.0
         },
         "reverse": {
-          "wall_ms": 10.04335,
+          "wall_ms": 10.0261,
           "encoder_ms": 0.0,
-          "per_window_ms": 2.471465,
+          "per_window_ms": 2.472375,
           "overlap_ms": 0.0
         }
       },
       "fp16_shared": {
         "forward": {
-          "wall_ms": 40.7275,
-          "encoder_ms": 36.3442,
-          "per_window_ms": 10.145299999999999,
-          "overlap_ms": 36.298950000000005
+          "wall_ms": 40.87125,
+          "encoder_ms": 36.469750000000005,
+          "per_window_ms": 10.17015,
+          "overlap_ms": 36.416650000000004
         },
         "reverse": {
-          "wall_ms": 40.80995,
-          "encoder_ms": 36.42555,
-          "per_window_ms": 10.16835,
-          "overlap_ms": 36.3921
+          "wall_ms": 40.846900000000005,
+          "encoder_ms": 36.4992,
+          "per_window_ms": 10.17605,
+          "overlap_ms": 36.4639
         }
       }
     },
@@ -581,72 +581,72 @@
     "timings": {
       "none_encoder": {
         "forward": {
-          "wall_ms": 35.18605,
-          "encoder_ms": 35.169799999999995,
+          "wall_ms": 35.2845,
+          "encoder_ms": 35.270849999999996,
           "per_window_ms": 0.0,
           "overlap_ms": 0.0
         },
         "reverse": {
-          "wall_ms": 35.2845,
-          "encoder_ms": 35.272,
+          "wall_ms": 35.304,
+          "encoder_ms": 35.2916,
           "per_window_ms": 0.0,
           "overlap_ms": 0.0
         }
       },
       "q8_solo": {
         "forward": {
-          "wall_ms": 22.4778,
+          "wall_ms": 18.56185,
           "encoder_ms": 0.0,
-          "per_window_ms": 5.5964,
+          "per_window_ms": 4.6008,
           "overlap_ms": 0.0
         },
         "reverse": {
-          "wall_ms": 22.67865,
+          "wall_ms": 18.5193,
           "encoder_ms": 0.0,
-          "per_window_ms": 5.6415,
+          "per_window_ms": 4.593555,
           "overlap_ms": 0.0
         }
       },
       "q8_shared": {
         "forward": {
-          "wall_ms": 54.0745,
-          "encoder_ms": 36.980199999999996,
-          "per_window_ms": 13.4884,
-          "overlap_ms": 36.9691
+          "wall_ms": 49.2386,
+          "encoder_ms": 37.723150000000004,
+          "per_window_ms": 12.27365,
+          "overlap_ms": 37.6945
         },
         "reverse": {
-          "wall_ms": 54.355900000000005,
-          "encoder_ms": 37.1327,
-          "per_window_ms": 13.57345,
-          "overlap_ms": 37.11835
+          "wall_ms": 49.4744,
+          "encoder_ms": 37.89275,
+          "per_window_ms": 12.31555,
+          "overlap_ms": 37.86515
         }
       },
       "fp16_solo": {
         "forward": {
-          "wall_ms": 17.0564,
+          "wall_ms": 17.15715,
           "encoder_ms": 0.0,
-          "per_window_ms": 4.242165,
+          "per_window_ms": 4.254849999999999,
           "overlap_ms": 0.0
         },
         "reverse": {
-          "wall_ms": 17.15295,
+          "wall_ms": 17.168950000000002,
           "encoder_ms": 0.0,
-          "per_window_ms": 4.251725,
+          "per_window_ms": 4.25303,
           "overlap_ms": 0.0
         }
       },
       "fp16_shared": {
         "forward": {
-          "wall_ms": 47.74015,
-          "encoder_ms": 37.061350000000004,
-          "per_window_ms": 11.9036,
-          "overlap_ms": 37.04885
+          "wall_ms": 47.913,
+          "encoder_ms": 37.201750000000004,
+          "per_window_ms": 11.94065,
+          "overlap_ms": 37.1684
         },
         "reverse": {
-          "wall_ms": 47.85095,
-          "encoder_ms": 37.12995,
-          "per_window_ms": 11.9228,
-          "overlap_ms": 37.0897
+          "wall_ms": 47.9584,
+          "encoder_ms": 37.211349999999996,
+          "per_window_ms": 11.950849999999999,
+          "overlap_ms": 37.17675
         }
       }
     },
@@ -696,72 +696,72 @@
     "timings": {
       "none_encoder": {
         "forward": {
-          "wall_ms": 35.19,
-          "encoder_ms": 35.174549999999996,
+          "wall_ms": 35.3086,
+          "encoder_ms": 35.2945,
           "per_window_ms": 0.0,
           "overlap_ms": 0.0
         },
         "reverse": {
-          "wall_ms": 35.23555,
-          "encoder_ms": 35.222350000000006,
+          "wall_ms": 35.313900000000004,
+          "encoder_ms": 35.3001,
           "per_window_ms": 0.0,
           "overlap_ms": 0.0
         }
       },
       "q8_solo": {
         "forward": {
-          "wall_ms": 22.5086,
+          "wall_ms": 18.5249,
           "encoder_ms": 0.0,
-          "per_window_ms": 5.5953,
+          "per_window_ms": 4.599545,
           "overlap_ms": 0.0
         },
         "reverse": {
-          "wall_ms": 22.703000000000003,
+          "wall_ms": 18.5205,
           "encoder_ms": 0.0,
-          "per_window_ms": 5.636035,
+          "per_window_ms": 4.594659999999999,
           "overlap_ms": 0.0
         }
       },
       "q8_shared": {
         "forward": {
-          "wall_ms": 54.1443,
-          "encoder_ms": 36.987300000000005,
-          "per_window_ms": 13.4957,
-          "overlap_ms": 36.9455
+          "wall_ms": 49.20385,
+          "encoder_ms": 37.6799,
+          "per_window_ms": 12.2637,
+          "overlap_ms": 37.64745
         },
         "reverse": {
-          "wall_ms": 54.383799999999994,
-          "encoder_ms": 37.112849999999995,
-          "per_window_ms": 13.5616,
-          "overlap_ms": 37.086200000000005
+          "wall_ms": 49.4045,
+          "encoder_ms": 37.8972,
+          "per_window_ms": 12.301950000000001,
+          "overlap_ms": 37.80975
         }
       },
       "fp16_solo": {
         "forward": {
-          "wall_ms": 17.10745,
+          "wall_ms": 17.1449,
           "encoder_ms": 0.0,
-          "per_window_ms": 4.2455,
+          "per_window_ms": 4.25549,
           "overlap_ms": 0.0
         },
         "reverse": {
-          "wall_ms": 17.16315,
+          "wall_ms": 17.1787,
           "encoder_ms": 0.0,
-          "per_window_ms": 4.25329,
+          "per_window_ms": 4.25242,
           "overlap_ms": 0.0
         }
       },
       "fp16_shared": {
         "forward": {
-          "wall_ms": 47.77905,
-          "encoder_ms": 37.06035,
-          "per_window_ms": 11.919599999999999,
-          "overlap_ms": 37.03305
+          "wall_ms": 47.9233,
+          "encoder_ms": 37.2089,
+          "per_window_ms": 11.9482,
+          "overlap_ms": 37.19745
         },
         "reverse": {
-          "wall_ms": 47.86450000000001,
-          "encoder_ms": 37.146950000000004,
-          "per_window_ms": 11.923100000000002,
-          "overlap_ms": 37.083600000000004
+          "wall_ms": 47.94955,
+          "encoder_ms": 37.241550000000004,
+          "per_window_ms": 11.94015,
+          "overlap_ms": 37.16625
         }
       }
     },
@@ -811,72 +811,72 @@
     "timings": {
       "none_encoder": {
         "forward": {
-          "wall_ms": 35.1931,
-          "encoder_ms": 35.176550000000006,
+          "wall_ms": 35.30985,
+          "encoder_ms": 35.29375,
           "per_window_ms": 0.0,
           "overlap_ms": 0.0
         },
         "reverse": {
-          "wall_ms": 35.26885,
-          "encoder_ms": 35.2516,
+          "wall_ms": 35.3106,
+          "encoder_ms": 35.29665,
           "per_window_ms": 0.0,
           "overlap_ms": 0.0
         }
       },
       "q8_solo": {
         "forward": {
-          "wall_ms": 13.58765,
+          "wall_ms": 11.64685,
           "encoder_ms": 0.0,
-          "per_window_ms": 3.3607,
+          "per_window_ms": 2.88004,
           "overlap_ms": 0.0
         },
         "reverse": {
-          "wall_ms": 13.62695,
+          "wall_ms": 11.6873,
           "encoder_ms": 0.0,
-          "per_window_ms": 3.37188,
+          "per_window_ms": 2.883245,
           "overlap_ms": 0.0
         }
       },
       "q8_shared": {
         "forward": {
-          "wall_ms": 45.1339,
-          "encoder_ms": 36.78145,
-          "per_window_ms": 11.24535,
-          "overlap_ms": 36.7414
+          "wall_ms": 42.1983,
+          "encoder_ms": 37.1084,
+          "per_window_ms": 10.5184,
+          "overlap_ms": 37.097
         },
         "reverse": {
-          "wall_ms": 45.236000000000004,
-          "encoder_ms": 36.85965,
-          "per_window_ms": 11.268799999999999,
-          "overlap_ms": 36.8065
+          "wall_ms": 42.179100000000005,
+          "encoder_ms": 37.0783,
+          "per_window_ms": 10.50555,
+          "overlap_ms": 37.039550000000006
         }
       },
       "fp16_solo": {
         "forward": {
-          "wall_ms": 10.01145,
+          "wall_ms": 9.9857,
           "encoder_ms": 0.0,
-          "per_window_ms": 2.46667,
+          "per_window_ms": 2.468185,
           "overlap_ms": 0.0
         },
         "reverse": {
-          "wall_ms": 10.04495,
+          "wall_ms": 10.0384,
           "encoder_ms": 0.0,
-          "per_window_ms": 2.473,
+          "per_window_ms": 2.4697899999999997,
           "overlap_ms": 0.0
         }
       },
       "fp16_shared": {
         "forward": {
-          "wall_ms": 40.70855,
-          "encoder_ms": 36.3364,
-          "per_window_ms": 10.1433,
-          "overlap_ms": 36.3135
+          "wall_ms": 40.84995,
+          "encoder_ms": 36.473200000000006,
+          "per_window_ms": 10.1767,
+          "overlap_ms": 36.44495
         },
         "reverse": {
-          "wall_ms": 40.8297,
-          "encoder_ms": 36.44825,
-          "per_window_ms": 10.1695,
-          "overlap_ms": 36.412
+          "wall_ms": 40.8495,
+          "encoder_ms": 36.463899999999995,
+          "per_window_ms": 10.17425,
+          "overlap_ms": 36.431
         }
       }
     },
@@ -926,72 +926,72 @@
     "timings": {
       "none_encoder": {
         "forward": {
-          "wall_ms": 35.17985,
-          "encoder_ms": 35.16415,
+          "wall_ms": 35.303650000000005,
+          "encoder_ms": 35.2869,
           "per_window_ms": 0.0,
           "overlap_ms": 0.0
         },
         "reverse": {
-          "wall_ms": 35.2778,
-          "encoder_ms": 35.266,
+          "wall_ms": 35.323350000000005,
+          "encoder_ms": 35.30655,
           "per_window_ms": 0.0,
           "overlap_ms": 0.0
         }
       },
       "q8_solo": {
         "forward": {
-          "wall_ms": 22.534599999999998,
+          "wall_ms": 18.537799999999997,
           "encoder_ms": 0.0,
-          "per_window_ms": 5.596985,
+          "per_window_ms": 4.599335,
           "overlap_ms": 0.0
         },
         "reverse": {
-          "wall_ms": 22.7489,
+          "wall_ms": 18.557949999999998,
           "encoder_ms": 0.0,
-          "per_window_ms": 5.642115,
+          "per_window_ms": 4.596445,
           "overlap_ms": 0.0
         }
       },
       "q8_shared": {
         "forward": {
-          "wall_ms": 54.057100000000005,
-          "encoder_ms": 36.98585,
-          "per_window_ms": 13.487200000000001,
-          "overlap_ms": 36.9434
+          "wall_ms": 49.27895,
+          "encoder_ms": 37.74705,
+          "per_window_ms": 12.268049999999999,
+          "overlap_ms": 37.66695
         },
         "reverse": {
-          "wall_ms": 54.34325,
-          "encoder_ms": 37.09625,
-          "per_window_ms": 13.54635,
-          "overlap_ms": 37.05345
+          "wall_ms": 49.39665,
+          "encoder_ms": 37.88365,
+          "per_window_ms": 12.314,
+          "overlap_ms": 37.85595
         }
       },
       "fp16_solo": {
         "forward": {
-          "wall_ms": 17.123,
+          "wall_ms": 17.1706,
           "encoder_ms": 0.0,
-          "per_window_ms": 4.24266,
+          "per_window_ms": 4.254805,
           "overlap_ms": 0.0
         },
         "reverse": {
-          "wall_ms": 17.13845,
+          "wall_ms": 17.173000000000002,
           "encoder_ms": 0.0,
-          "per_window_ms": 4.253064999999999,
+          "per_window_ms": 4.25179,
           "overlap_ms": 0.0
         }
       },
       "fp16_shared": {
         "forward": {
-          "wall_ms": 47.76925,
-          "encoder_ms": 37.081,
-          "per_window_ms": 11.90605,
-          "overlap_ms": 37.0484
+          "wall_ms": 47.9183,
+          "encoder_ms": 37.19865,
+          "per_window_ms": 11.93675,
+          "overlap_ms": 37.1528
         },
         "reverse": {
-          "wall_ms": 47.85155,
-          "encoder_ms": 37.132000000000005,
-          "per_window_ms": 11.926449999999999,
-          "overlap_ms": 37.1002
+          "wall_ms": 47.918800000000005,
+          "encoder_ms": 37.2046,
+          "per_window_ms": 11.946200000000001,
+          "overlap_ms": 37.19345
         }
       }
     },
@@ -1041,72 +1041,72 @@
     "timings": {
       "none_encoder": {
         "forward": {
-          "wall_ms": 35.174350000000004,
-          "encoder_ms": 35.1596,
+          "wall_ms": 35.3069,
+          "encoder_ms": 35.29365,
           "per_window_ms": 0.0,
           "overlap_ms": 0.0
         },
         "reverse": {
-          "wall_ms": 35.2718,
-          "encoder_ms": 35.255849999999995,
+          "wall_ms": 35.2989,
+          "encoder_ms": 35.285650000000004,
           "per_window_ms": 0.0,
           "overlap_ms": 0.0
         }
       },
       "q8_solo": {
         "forward": {
-          "wall_ms": 22.5333,
+          "wall_ms": 18.5304,
           "encoder_ms": 0.0,
-          "per_window_ms": 5.59661,
+          "per_window_ms": 4.599019999999999,
           "overlap_ms": 0.0
         },
         "reverse": {
-          "wall_ms": 22.7153,
+          "wall_ms": 18.52115,
           "encoder_ms": 0.0,
-          "per_window_ms": 5.640245,
+          "per_window_ms": 4.596304999999999,
           "overlap_ms": 0.0
         }
       },
       "q8_shared": {
         "forward": {
-          "wall_ms": 54.09445,
-          "encoder_ms": 37.03515,
-          "per_window_ms": 13.49585,
-          "overlap_ms": 36.98495
+          "wall_ms": 49.214200000000005,
+          "encoder_ms": 37.683350000000004,
+          "per_window_ms": 12.26065,
+          "overlap_ms": 37.6302
         },
         "reverse": {
-          "wall_ms": 54.35405,
-          "encoder_ms": 37.10125,
-          "per_window_ms": 13.54585,
-          "overlap_ms": 37.04785
+          "wall_ms": 49.50615,
+          "encoder_ms": 37.9808,
+          "per_window_ms": 12.33975,
+          "overlap_ms": 37.95185
         }
       },
       "fp16_solo": {
         "forward": {
-          "wall_ms": 17.104,
+          "wall_ms": 17.14415,
           "encoder_ms": 0.0,
-          "per_window_ms": 4.2461649999999995,
+          "per_window_ms": 4.253475,
           "overlap_ms": 0.0
         },
         "reverse": {
-          "wall_ms": 17.159399999999998,
+          "wall_ms": 17.173949999999998,
           "encoder_ms": 0.0,
-          "per_window_ms": 4.251250000000001,
+          "per_window_ms": 4.2537,
           "overlap_ms": 0.0
         }
       },
       "fp16_shared": {
         "forward": {
-          "wall_ms": 47.750699999999995,
-          "encoder_ms": 37.072500000000005,
-          "per_window_ms": 11.9024,
-          "overlap_ms": 37.0369
+          "wall_ms": 47.918350000000004,
+          "encoder_ms": 37.1945,
+          "per_window_ms": 11.9436,
+          "overlap_ms": 37.16595
         },
         "reverse": {
-          "wall_ms": 47.817750000000004,
-          "encoder_ms": 37.0999,
-          "per_window_ms": 11.91305,
-          "overlap_ms": 37.0518
+          "wall_ms": 47.938500000000005,
+          "encoder_ms": 37.21025,
+          "per_window_ms": 11.94275,
+          "overlap_ms": 37.15495
         }
       }
     },
@@ -1156,72 +1156,72 @@
     "timings": {
       "none_encoder": {
         "forward": {
-          "wall_ms": 35.1914,
-          "encoder_ms": 35.17285,
+          "wall_ms": 35.301100000000005,
+          "encoder_ms": 35.2872,
           "per_window_ms": 0.0,
           "overlap_ms": 0.0
         },
         "reverse": {
-          "wall_ms": 35.219300000000004,
-          "encoder_ms": 35.204350000000005,
+          "wall_ms": 35.30005,
+          "encoder_ms": 35.2847,
           "per_window_ms": 0.0,
           "overlap_ms": 0.0
         }
       },
       "q8_solo": {
         "forward": {
-          "wall_ms": 13.58765,
+          "wall_ms": 11.618500000000001,
           "encoder_ms": 0.0,
-          "per_window_ms": 3.36162,
+          "per_window_ms": 2.88152,
           "overlap_ms": 0.0
         },
         "reverse": {
-          "wall_ms": 13.6171,
+          "wall_ms": 11.6958,
           "encoder_ms": 0.0,
-          "per_window_ms": 3.368685,
+          "per_window_ms": 2.8846,
           "overlap_ms": 0.0
         }
       },
       "q8_shared": {
         "forward": {
-          "wall_ms": 45.1326,
-          "encoder_ms": 36.7881,
-          "per_window_ms": 11.2493,
-          "overlap_ms": 36.7621
+          "wall_ms": 42.1897,
+          "encoder_ms": 37.097750000000005,
+          "per_window_ms": 10.51675,
+          "overlap_ms": 37.0882
         },
         "reverse": {
-          "wall_ms": 45.23635,
-          "encoder_ms": 36.83785,
-          "per_window_ms": 11.2696,
-          "overlap_ms": 36.8117
+          "wall_ms": 42.27595,
+          "encoder_ms": 37.111050000000006,
+          "per_window_ms": 10.527149999999999,
+          "overlap_ms": 37.0797
         }
       },
       "fp16_solo": {
         "forward": {
-          "wall_ms": 10.006219999999999,
+          "wall_ms": 9.992474999999999,
           "encoder_ms": 0.0,
-          "per_window_ms": 2.466245,
+          "per_window_ms": 2.469355,
           "overlap_ms": 0.0
         },
         "reverse": {
-          "wall_ms": 10.011880000000001,
+          "wall_ms": 10.030850000000001,
           "encoder_ms": 0.0,
-          "per_window_ms": 2.47067,
+          "per_window_ms": 2.470005,
           "overlap_ms": 0.0
         }
       },
       "fp16_shared": {
         "forward": {
-          "wall_ms": 40.727999999999994,
-          "encoder_ms": 36.36525,
-          "per_window_ms": 10.15735,
-          "overlap_ms": 36.3542
+          "wall_ms": 40.85925,
+          "encoder_ms": 36.48155,
+          "per_window_ms": 10.183599999999998,
+          "overlap_ms": 36.469300000000004
         },
         "reverse": {
-          "wall_ms": 40.78595,
-          "encoder_ms": 36.400400000000005,
-          "per_window_ms": 10.1655,
-          "overlap_ms": 36.3839
+          "wall_ms": 40.832,
+          "encoder_ms": 36.455799999999996,
+          "per_window_ms": 10.174299999999999,
+          "overlap_ms": 36.4407
         }
       }
     },
@@ -1271,72 +1271,72 @@
     "timings": {
       "none_encoder": {
         "forward": {
-          "wall_ms": 35.2275,
-          "encoder_ms": 35.2123,
+          "wall_ms": 35.3217,
+          "encoder_ms": 35.304,
           "per_window_ms": 0.0,
           "overlap_ms": 0.0
         },
         "reverse": {
-          "wall_ms": 35.214299999999994,
-          "encoder_ms": 35.200450000000004,
+          "wall_ms": 35.310950000000005,
+          "encoder_ms": 35.2971,
           "per_window_ms": 0.0,
           "overlap_ms": 0.0
         }
       },
       "q8_solo": {
         "forward": {
-          "wall_ms": 22.57065,
+          "wall_ms": 18.4997,
           "encoder_ms": 0.0,
-          "per_window_ms": 5.59597,
+          "per_window_ms": 4.59845,
           "overlap_ms": 0.0
         },
         "reverse": {
-          "wall_ms": 22.69125,
+          "wall_ms": 18.555,
           "encoder_ms": 0.0,
-          "per_window_ms": 5.632945,
+          "per_window_ms": 4.5923,
           "overlap_ms": 0.0
         }
       },
       "q8_shared": {
         "forward": {
-          "wall_ms": 54.1635,
-          "encoder_ms": 36.981300000000005,
-          "per_window_ms": 13.49915,
-          "overlap_ms": 36.947950000000006
+          "wall_ms": 49.2702,
+          "encoder_ms": 37.752449999999996,
+          "per_window_ms": 12.28265,
+          "overlap_ms": 37.72435
         },
         "reverse": {
-          "wall_ms": 54.337199999999996,
-          "encoder_ms": 37.040850000000006,
-          "per_window_ms": 13.5459,
-          "overlap_ms": 37.013149999999996
+          "wall_ms": 49.4834,
+          "encoder_ms": 37.9781,
+          "per_window_ms": 12.3392,
+          "overlap_ms": 37.95055
         }
       },
       "fp16_solo": {
         "forward": {
-          "wall_ms": 17.085700000000003,
+          "wall_ms": 17.1199,
           "encoder_ms": 0.0,
-          "per_window_ms": 4.24552,
+          "per_window_ms": 4.254995,
           "overlap_ms": 0.0
         },
         "reverse": {
-          "wall_ms": 17.16055,
+          "wall_ms": 17.153350000000003,
           "encoder_ms": 0.0,
-          "per_window_ms": 4.252255,
+          "per_window_ms": 4.252000000000001,
           "overlap_ms": 0.0
         }
       },
       "fp16_shared": {
         "forward": {
-          "wall_ms": 47.88195,
-          "encoder_ms": 37.1442,
-          "per_window_ms": 11.92335,
-          "overlap_ms": 37.07425
+          "wall_ms": 47.931749999999994,
+          "encoder_ms": 37.205650000000006,
+          "per_window_ms": 11.9435,
+          "overlap_ms": 37.1776
         },
         "reverse": {
-          "wall_ms": 47.8134,
-          "encoder_ms": 37.1101,
-          "per_window_ms": 11.916699999999999,
-          "overlap_ms": 37.077749999999995
+          "wall_ms": 47.948899999999995,
+          "encoder_ms": 37.222899999999996,
+          "per_window_ms": 11.9515,
+          "overlap_ms": 37.1788
         }
       }
     },
@@ -1386,72 +1386,72 @@
     "timings": {
       "none_encoder": {
         "forward": {
-          "wall_ms": 35.199600000000004,
-          "encoder_ms": 35.186899999999994,
+          "wall_ms": 35.30815,
+          "encoder_ms": 35.29465,
           "per_window_ms": 0.0,
           "overlap_ms": 0.0
         },
         "reverse": {
-          "wall_ms": 35.1804,
-          "encoder_ms": 35.16685,
+          "wall_ms": 35.2932,
+          "encoder_ms": 35.27945,
           "per_window_ms": 0.0,
           "overlap_ms": 0.0
         }
       },
       "q8_solo": {
         "forward": {
-          "wall_ms": 20.2202,
+          "wall_ms": 15.7695,
           "encoder_ms": 0.0,
-          "per_window_ms": 5.0178650000000005,
+          "per_window_ms": 3.908445,
           "overlap_ms": 0.0
         },
         "reverse": {
-          "wall_ms": 20.27415,
+          "wall_ms": 15.74915,
           "encoder_ms": 0.0,
-          "per_window_ms": 5.033575,
+          "per_window_ms": 3.89823,
           "overlap_ms": 0.0
         }
       },
       "q8_shared": {
         "forward": {
-          "wall_ms": 51.689750000000004,
-          "encoder_ms": 37.1395,
-          "per_window_ms": 12.88675,
-          "overlap_ms": 37.10265
+          "wall_ms": 47.23005,
+          "encoder_ms": 37.56415,
+          "per_window_ms": 11.7661,
+          "overlap_ms": 37.5199
         },
         "reverse": {
-          "wall_ms": 51.67595,
-          "encoder_ms": 37.19265,
-          "per_window_ms": 12.88175,
-          "overlap_ms": 37.147149999999996
+          "wall_ms": 47.16305,
+          "encoder_ms": 37.567750000000004,
+          "per_window_ms": 11.757,
+          "overlap_ms": 37.53365
         }
       },
       "fp16_solo": {
         "forward": {
-          "wall_ms": 14.27035,
+          "wall_ms": 14.299700000000001,
           "encoder_ms": 0.0,
-          "per_window_ms": 3.5313299999999996,
+          "per_window_ms": 3.5355749999999997,
           "overlap_ms": 0.0
         },
         "reverse": {
-          "wall_ms": 14.2544,
+          "wall_ms": 14.2704,
           "encoder_ms": 0.0,
-          "per_window_ms": 3.53339,
+          "per_window_ms": 3.53292,
           "overlap_ms": 0.0
         }
       },
       "fp16_shared": {
         "forward": {
-          "wall_ms": 45.5426,
-          "encoder_ms": 36.64075,
-          "per_window_ms": 11.3416,
-          "overlap_ms": 36.56965
+          "wall_ms": 45.7327,
+          "encoder_ms": 36.80865,
+          "per_window_ms": 11.39225,
+          "overlap_ms": 36.759550000000004
         },
         "reverse": {
-          "wall_ms": 45.5589,
-          "encoder_ms": 36.65725,
-          "per_window_ms": 11.36045,
-          "overlap_ms": 36.6405
+          "wall_ms": 45.641149999999996,
+          "encoder_ms": 36.72185,
+          "per_window_ms": 11.3729,
+          "overlap_ms": 36.6832
         }
       }
     },

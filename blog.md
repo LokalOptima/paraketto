@@ -3366,3 +3366,7 @@ Ported the full window, from checkpoint loading to eight speaker probabilities e
 ## 2026-12-06 — Verify stream changes on both ASR backends
 
 Diarizing a V2 clip exposed a cuBLAS ordering error. Its legacy batched and fallback calls used the stream chosen at initialization even when the meeting ran ASR on another stream. Rebinding the handle and workspace fixed the transcript difference. Plain and speaker-labeled runs now matched for V2, V3 and Ultra on a 30-second clip and a ten-minute excerpt on both backends. The forced-fallback test also exercises alternating streams. Refreshed the historical multistep benchmark overlay and verified its short fused run.
+
+## 2026-12-06 — Promote tuned Q8 into the production Sortformer window
+
+A native graph-node trace exposed separate split-K reductions that the earlier SDK experiment had already eliminated. Porting the four-value quantizer and register-local reduction cut native steady-window time from 5.66 to 4.57 ms in the paired fusion test and saved 16.56 MiB of workspace. All 365,376 tested Q8 slot probabilities stayed bit-identical to the previous native kernel. Both precisions also passed 52 complete output comparisons across fixture orders and concurrent ASR. The optimized SM120 binary executes native signed INT8 tensor-core IMMA instructions. [Fusion controls](tests/diarization/results/native-window-fusions.csv) · [Q8/FP16 comparison](tests/diarization/projections/README.md)

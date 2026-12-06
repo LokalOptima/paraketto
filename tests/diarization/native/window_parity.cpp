@@ -64,14 +64,17 @@ int main(int argc,char** argv) try {
             throw std::runtime_error("bad vendor fixture shape");
         auto mel=read(in,size_t(n)*128), state=read(in,size_t(s)*512);
         auto embs=read(in,size_t(t)*512), probabilities=read(in,size_t(native)*8);
-        Buffer gpu_mel(mel.size()),gpu_state(state.size()),gpu_embs(embs.size()),gpu_probs(probabilities.size());
-        upload(gpu_mel.data,mel,stream);
+        // Include valid float-aligned views with an unaligned float4 address.
+        const int offset = file % 2;
+        Buffer gpu_mel(mel.size() + offset),gpu_state(state.size()),gpu_embs(embs.size()),gpu_probs(probabilities.size());
+        float* mel_view = gpu_mel.data + offset;
+        upload(mel_view,mel,stream);
         upload(gpu_state.data,state,stream);
         // Construct immediately before the first nonblocking forward. Use the
         // same instance for subsequent shapes to check workspace reuse.
         if (!model) model = std::make_unique<SortformerWindow>(argv[1]);
         auto run = [&] {
-            model->forward(gpu_mel.data,n,gpu_state.data,s,gpu_embs.data,gpu_probs.data,stream);
+            model->forward(mel_view,n,gpu_state.data,s,gpu_embs.data,gpu_probs.data,stream);
         };
         run();
         std::vector<float> first(probabilities.size()), replay(first.size());
@@ -102,7 +105,10 @@ int main(int argc,char** argv) try {
         const auto e=compare(gpu_embs.data,embs),p=compare(gpu_probs.data,probabilities);
         std::cout<<argv[file]<<','<<n<<','<<s<<','<<e.max<<','<<p.mean<<','<<p.max<<','
                  <<p.flips<<','<<probabilities.size()<<','<<ms<<std::endl;
-        ok &= e.max<1e-4f && p.mean<1e-3 && p.max<0.10f && p.flips<=std::max<size_t>(1,probabilities.size()/500);
+        // Across four private and nine public windows on SM120 the largest
+        // full-window MAE was 7.03e-6, max error .001109, and one slot flipped.
+        ok &= e.max == 0.0f && p.mean < 1e-5 && p.max < 0.0015f &&
+              p.flips <= std::max<size_t>(1,probabilities.size()/16000);
     }
     CUDA_CHECK(cudaStreamDestroy(stream));
     return ok?0:1;

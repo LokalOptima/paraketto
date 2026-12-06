@@ -26,43 +26,36 @@
 // ---------------------------------------------------------------------------
 // Quantize F32 activations [K, N] (col-contiguous) into a zero-padded
 // SKQ8_NPAD-column buffer: int8[NPAD][K] + d float[NPAD][K/32].
-static __global__ void skq8_quantize(
-    const float * __restrict__ X, int8_t * __restrict__ Aq, float * __restrict__ Ad,
-    const int K, const int N) {
-    // One WARP per (col, q8-block): lane j owns element j, so the 32-float
-    // read is one coalesced 128B transaction and the int8 store one 32B
-    // transaction (a thread-per-block version did 32 scalar strided loads and
-    // cost 5x the GEMM quantize budget).
-    const int KB   = K / 32;
-    const int wid  = (blockIdx.x * blockDim.x + threadIdx.x) / 32;
-    const int lane = threadIdx.x % 32;
-    const int ncols = (N + 7) / 8 * 8;  // active column tiles only
-    if (wid >= ncols * KB) {
+// Four adjacent samples per lane, eight lanes per SDK Q8 scale.
+template<bool Aligned>
+static __global__ void skq8_quantize_four(const float* input, char4* output, float* scales,
+                                     int blocks_per_col, int columns) {
+    const int index = blockIdx.x * blockDim.x + threadIdx.x;
+    const int group = index / 8;
+    const int lane = threadIdx.x % 8;
+    if (group >= ((columns + 7) / 8 * 8) * blocks_per_col) return;
+    if (group >= columns * blocks_per_col) {
+        if (lane == 0) scales[group] = 0;
         return;
     }
-    const int n = wid / KB, kb = wid % KB;
-    int8_t *  q = Aq + (size_t) n * K + kb * 32;
-    if (n >= N) {
-        // Pad columns: only the scale must be zeroed — the GEMM multiplies the
-        // integer MMA result by da, and int math on stale qs bytes is finite,
-        // so da == 0 makes the contribution exactly 0.
-        if (lane == 0) {
-            Ad[(size_t) n * KB + kb] = 0.0f;
-        }
-        return;
+    float4 v;
+    if constexpr (Aligned) {
+        v = reinterpret_cast<const float4*>(input)[index];
+    } else {
+        const float* p = input + 4 * index;
+        v = make_float4(p[0], p[1], p[2], p[3]);
     }
-    const float x    = X[(size_t) n * K + kb * 32 + lane];
-    float       amax = fabsf(x);
+    float peak = fmaxf(fmaxf(fabsf(v.x), fabsf(v.y)), fmaxf(fabsf(v.z), fabsf(v.w)));
+    // Every lane in this group owns four values of the same valid Q8 block.
+    const unsigned lanes = 0xffu << (threadIdx.x % 32 - lane);
 #pragma unroll
-    for (int off = 16; off > 0; off >>= 1) {
-        amax = fmaxf(amax, __shfl_xor_sync(0xffffffff, amax, off));
-    }
-    const float dv = __fdividef(amax, 127.0f);
-    const float id = dv > 0.0f ? __fdividef(1.0f, dv) : 0.0f;
-    q[lane]        = (int8_t) roundf(x * id);
-    if (lane == 0) {
-        Ad[(size_t) n * KB + kb] = dv;
-    }
+    for (int step = 4; step; step /= 2)
+        peak = fmaxf(peak, __shfl_xor_sync(lanes, peak, step, 8));
+    const float scale = __fdividef(peak, 127.0f);
+    const float inv = scale > 0 ? __fdividef(1.0f, scale) : 0.0f;
+    output[index] = make_char4(roundf(v.x * inv), roundf(v.y * inv),
+                               roundf(v.z * inv), roundf(v.w * inv));
+    if (lane == 0) scales[group] = scale;
 }
 
 // ---------------------------------------------------------------------------
@@ -95,13 +88,12 @@ static __device__ __forceinline__ void skq8_mma(
 }
 #endif
 
-// C[M,N] (F32, col stride M) = Wq8 x A. Small-M GEMMs split K over
-// blockIdx.y (gridDim.y k-ranges, scales already folded per range); each
-// split writes a private plane for deterministic reduction afterward.
-static __global__ __launch_bounds__(SKQ8_WARPS * 32, 5) void skq8_gemm(
+// Each block owns a complete 32-output by 64-time tile. Its registers hold
+// the same logical K intervals and FP32 addition order as the released split-K GEMM.
+static __global__ __launch_bounds__(SKQ8_WARPS * 32, 5) void skq8_gemm_local(
     const int8_t * __restrict__ Wq, const half * __restrict__ Wd, const int8_t * __restrict__ Aq,
     const float * __restrict__ Ad, const float * __restrict__ bias, float * __restrict__ C,
-    const int M, const int N_total, const int K, const int ncols_total /* N padded to 8 */) {
+    const int M, const int N_total, const int K, const int ncols_total, const int logical_splits) {
 #if defined(__CUDA_ARCH__) && __CUDA_ARCH__ >= 800
     const int KB   = K / 32;
     const int warp = threadIdx.x / 32;
@@ -109,15 +101,6 @@ static __global__ __launch_bounds__(SKQ8_WARPS * 32, 5) void skq8_gemm(
     const int gid  = lane >> 2;  // mma group id (0..7)
     const int tid4 = lane & 3;   // mma thread-in-group (0..3)
 
-    const int k_len = K / gridDim.y;       // multiple of SKQ8_KSTEP (host-enforced)
-    const int k0    = blockIdx.y * k_len;
-
-    // grid.z carries independent 64-column output tiles. Keeping them in one
-    // launch is essential on high-SM-count GPUs: a typical encoder projection
-    // has only 128 row/K-split CTAs and can underfill the device. The old host
-    // loop repeated that underfilled launch per tile and serialized the
-    // entire outer batch. Pointer rebasing keeps all inner indexing unchanged,
-    // including the per-q8-block FP32 accumulation order.
     const int cbase = (int) blockIdx.z * SKQ8_NPAD;
     const int ncols = min(SKQ8_NPAD, ncols_total - cbase);
     const int N     = min(SKQ8_NPAD, N_total - cbase);
@@ -136,7 +119,7 @@ static __global__ __launch_bounds__(SKQ8_WARPS * 32, 5) void skq8_gemm(
         stage[s] = smem + (size_t) s * SKQ8_STAGE_BYTES;
     }
 
-    const int nsteps = k_len / SKQ8_KSTEP;
+    const int nsteps = K / SKQ8_KSTEP;
 
     // Stage `ks` of this block's k-range into buffer ks % STAGES.
     auto issue = [&](int ks) {
@@ -145,7 +128,7 @@ static __global__ __launch_bounds__(SKQ8_WARPS * 32, 5) void skq8_gemm(
         char * s_a  = buf + SKQ8_STAGE_W;
         char * s_dw = s_a + SKQ8_STAGE_A;
         char * s_da = s_dw + SKQ8_STAGE_DW;
-        const int kbyte = k0 + ks * SKQ8_KSTEP;   // k offset in elements (== bytes for s8)
+        const int kbyte = ks * SKQ8_KSTEP;   // k offset in elements (== bytes for s8)
         const int kbb   = kbyte / 32;             // k offset in q8 blocks
         constexpr int vw = SKQ8_KSTEP / 16;       // 16B vectors per row per stage
         // W tile: ROWS x vw x 16B
@@ -193,6 +176,9 @@ static __global__ __launch_bounds__(SKQ8_WARPS * 32, 5) void skq8_gemm(
 
     float facc[2][4] = { { 0.0f } };
 
+    float merged[2][4] = {};
+    const int steps_per_split = nsteps / logical_splits;
+    int steps_left = steps_per_split;
     issue(0);
 
     for (int ks = 0; ks < nsteps; ks++) {
@@ -243,65 +229,40 @@ static __global__ __launch_bounds__(SKQ8_WARPS * 32, 5) void skq8_gemm(
                 facc[t][3] += dw1 * da1 * (float) d3;
             }
         }
+        // Finish the same logical K intervals as the SDK. Keep each partial
+        // and its ordered FP32 reduction in the owner of the output tile.
+        if (--steps_left == 0) {
+            const bool first = ks + 1 == steps_per_split;
+            const int row = row_blk + mhalf * 16 + gid;
+#pragma unroll
+            for (int t = 0; t < 2; ++t) {
+#pragma unroll
+                for (int i = 0; i < 4; ++i) {
+                    const float b = first && bias ? bias[row + 8 * (i / 2)] : 0.0f;
+                    const float partial = __fadd_rn(facc[t][i], b);
+                    merged[t][i] = first ? partial : __fadd_rn(merged[t][i], partial);
+                    facc[t][i] = 0;
+                }
+            }
+            steps_left = steps_per_split;
+        }
         __syncthreads();
     }
 
-    // Write back: C rows mhalf*16 + gid (+8), cols nt*8 + tid4*2 (+1).
-    // With a K-split grid, each split writes a private output plane. A
-    // follow-up kernel reduces those planes in a fixed order, avoiding the
-    // run-to-run numerical drift caused by unordered FP32 atomic additions.
-    const int   row0 = row_blk + mhalf * 16 + gid;
-    const float b0   = (bias != nullptr && blockIdx.y == 0) ? bias[row0] : 0.0f;
-    const float b1   = (bias != nullptr && blockIdx.y == 0) ? bias[row0 + 8] : 0.0f;
+    const int row0 = row_blk + mhalf * 16 + gid;
 #pragma unroll
-    for (int t = 0; t < 2; t++) {
-        facc[t][0] += b0;
-        facc[t][1] += b0;
-        facc[t][2] += b1;
-        facc[t][3] += b1;
-    }
-#pragma unroll
-    for (int t = 0; t < 2; t++) {
+    for (int t = 0; t < 2; ++t) {
         const int c0 = (nt0 + t) * 8 + tid4 * 2;
-        if (gridDim.y > 1) {
-            // Plane stride covers the full logical output. `N` is only this
-            // grid.z tile's width (<= SKQ8_NPAD), so using it here aliases the
-            // next tile whenever N_total > SKQ8_NPAD.
-            const size_t split_base = (size_t) blockIdx.y * M * N_total;
-            if (c0 < N) {
-                C[split_base + row0 + (size_t) c0 * M]     = facc[t][0];
-                C[split_base + row0 + 8 + (size_t) c0 * M] = facc[t][2];
-            }
-            if (c0 + 1 < N) {
-                C[split_base + row0 + (size_t) (c0 + 1) * M]     = facc[t][1];
-                C[split_base + row0 + 8 + (size_t) (c0 + 1) * M] = facc[t][3];
-            }
-        } else {
-            if (c0 < N) {
-                C[row0 + (size_t) c0 * M]     = facc[t][0];
-                C[row0 + 8 + (size_t) c0 * M] = facc[t][2];
-            }
-            if (c0 + 1 < N) {
-                C[row0 + (size_t) (c0 + 1) * M]     = facc[t][1];
-                C[row0 + 8 + (size_t) (c0 + 1) * M] = facc[t][3];
-            }
+        if (c0 < N) {
+            C[row0 + (size_t)c0 * M] = merged[t][0];
+            C[row0 + 8 + (size_t)c0 * M] = merged[t][2];
+        }
+        if (c0 + 1 < N) {
+            C[row0 + (size_t)(c0 + 1) * M] = merged[t][1];
+            C[row0 + 8 + (size_t)(c0 + 1) * M] = merged[t][3];
         }
     }
 #else
     asm("trap;");
 #endif
-}
-
-static __global__ void skq8_reduce_splitk(
-    const float * __restrict__ partials, float * __restrict__ dst,
-    const int64_t count, const int ksplit) {
-    const int64_t i = (int64_t) blockIdx.x * blockDim.x + threadIdx.x;
-    if (i >= count) {
-        return;
-    }
-    float sum = partials[i];
-    for (int split = 1; split < ksplit; ++split) {
-        sum += partials[(int64_t) split * count + i];
-    }
-    dst[i] = sum;
 }
