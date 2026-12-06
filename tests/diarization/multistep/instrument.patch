@@ -110,15 +110,15 @@
 +#include "device_steps.cuh"
 --- a/tests/diarization/bench.cpp
 +++ b/tests/diarization/bench.cpp
-@@ -62,6 +62,7 @@
+@@ -65,6 +65,7 @@
      const char* name;
      bool joint, graph, priority;
      int mask = 0;
 +    int width = 1;
      unsigned push_seconds = 0;
      bool ahead = false;
- };
-@@ -82,39 +83,25 @@
+     int decoder_limit = -1;
+@@ -86,45 +87,25 @@
 
  static int benchmark(char** argv, std::string suite) {
      std::vector<Mode> modes;
@@ -145,6 +145,12 @@
 -                 {"ahead256", true, true, true, 0, 256, true}, {"ahead1024", true, true, true, 0, 1024, true}};
 -    } else if (suite == "capture") {
 -        modes = {{"whole", true, true, true}};
+-    } else if (suite == "q8") {
+-        modes = {{"ahead256", true, true, true, 0, 256, true}};
+-    } else if (suite == "q8-schedule") {
+-        modes = {{"asr", false, true, true}, {"ahead256", true, true, true, 0, 256, true},
+-                 {"decoder1", true, true, true, 0, 256, true, 1},
+-                 {"decoder2", true, true, true, 0, 256, true, 2}};
 -    } else {
 -        throw std::invalid_argument("unknown benchmark suite");
 -    }
@@ -171,7 +177,7 @@
      pipe.init(paraketto::Weights::prefetch(argv[2]));
      pipe.on_phase = record_phase;
      nemo_speech_diar_model_config cfg{};
-@@ -161,7 +148,9 @@
+@@ -178,7 +159,9 @@
      };
 
      phase_reset(0);
@@ -181,11 +187,11 @@
      diar_frontend_workers(1);
      const auto ref_diar = diarize();
      const auto ref_tags = label_words(pipe.last_timestamps, ref_diar);
-@@ -214,12 +203,20 @@
+@@ -234,12 +217,20 @@
              first = static_cast<unsigned>(parsed);
          }
      }
--    for (int pass = 0; pass < (suite == "capture" ? 1 : 4); ++pass) {
+-    for (int pass = 0; pass < (capture ? 1 : 4); ++pass) {
 +    pipe.stream = pipe.cuda_model.stream = priority;
 +    for (int width : {2, 4}) {
 +        batch.width = width;
@@ -201,9 +207,9 @@
              pipe.stream = pipe.cuda_model.stream = mode.priority ? priority : regular;
 +            batch.width = mode.width;
              phase_reset(mode.mask);
+             if (mode.decoder_limit >= 0) limit_decoder_windows(mode.decoder_limit);
              if (timing.is_open() && mode.joint) record_windows(windows, first, length);
-             auto start = Clock::now();
-@@ -255,6 +252,7 @@
+@@ -276,6 +267,7 @@
                      throw std::runtime_error("diarizer started outside the selected phase");
              }
              if (count != (mode.joint ? windows : 0)) throw std::runtime_error("missing diarization windows");
@@ -211,7 +217,7 @@
              bool same_asr = transcript == ref_asr;
              bool same_diar = !mode.joint || turns == ref_diar;
              bool same_tags = !mode.joint || tags == ref_tags;
-@@ -263,7 +261,7 @@
+@@ -284,7 +276,7 @@
                  << stats.boundary_wait_s << ',' << total - asr_s << ',' << count << ',' << stats.starts[mel]
                  << ',' << stats.starts[enc] << ',' << stats.starts[dec] << ',' << stats.starts[drained]
                  << ',' << turns.size() << ',' << same_asr << ',' << same_diar << ',' << same_tags

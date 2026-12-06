@@ -22,6 +22,10 @@ The runner accepts WAVs supported by the engine. A preconverted mono WAV gives t
 
 The matched, phase and graph comparisons warm both models and run four interleaved repetitions per configuration. Nemotron uses the stateful `v3-offline` preset. The CPU frontend uses eight workers in measured runs. The runner compares every transcript, timestamp record, speaker turn and word assignment with serial inference using the conventional decoder and the original single-worker frontend. Every joint run must execute the same number of Nemotron windows as the reference. The CSV's total includes the final word-to-speaker join. Loading weights, decoding the input file and writing the CSV are outside the timer.
 
+## Tuning the Nemotron CUDA projections
+
+The optional Q8 module changes how the diarizer computes and reduces each matrix product. The joint benchmark also tests how many Nemotron windows can start during ASR decoding. The kernel comparison checks outputs against the original SDK across processes. [Kernel variants, measurements and reproduction](q8/README.md)
+
 ## Pipelining the Nemotron frontend
 
 On the 87 min 11.5 s meeting, the first Nemotron model window used to wait about 700 ms for the whole recording's features. The benchmark can now push 256 seconds of audio at a time. While the GPU processes one block, a CPU worker uses the pinned SDK extractor on the original PCM for the next block. The SDK still runs its 248 stateful windows in order. Only one future block is buffered. The first block uses the existing parallel frontend. Warmup checks the prepared buffers against SDK features byte for byte, including the final partial block.

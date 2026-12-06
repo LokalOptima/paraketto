@@ -3,7 +3,10 @@
 #include <chrono>
 #include "phase_gate.h"
 #include "frontend.h"
+#include "q8/fingerprint.h"
 #include <cstdlib>
+#include <dlfcn.h>
+#include <filesystem>
 #include <memory>
 #include <fstream>
 #include <array>
@@ -64,6 +67,7 @@ struct Mode {
     int mask = 0;
     unsigned push_seconds = 0;
     bool ahead = false;
+    int decoder_limit = -1;
 };
 
 using Pipeline = paraketto::Pipeline;
@@ -105,6 +109,12 @@ static int benchmark(char** argv, std::string suite) {
                  {"ahead256", true, true, true, 0, 256, true}, {"ahead1024", true, true, true, 0, 1024, true}};
     } else if (suite == "capture") {
         modes = {{"whole", true, true, true}};
+    } else if (suite == "q8") {
+        modes = {{"ahead256", true, true, true, 0, 256, true}};
+    } else if (suite == "q8-schedule") {
+        modes = {{"asr", false, true, true}, {"ahead256", true, true, true, 0, 256, true},
+                 {"decoder1", true, true, true, 0, 256, true, 1},
+                 {"decoder2", true, true, true, 0, 256, true, 2}};
     } else {
         throw std::invalid_argument("unknown benchmark suite");
     }
@@ -121,6 +131,13 @@ static int benchmark(char** argv, std::string suite) {
     cfg.size = sizeof(cfg);
     cfg.model_path = argv[3];
     cfg.preset = "v3-offline";
+    if (const char* module = std::getenv("PARAKETTO_Q8_MODULE")) {
+        Dl_info info{};
+        const void* kernel = dlsym(RTLD_DEFAULT,
+            "_Z32ggml_cuda_mul_mat_skinny_q8_biasR25ggml_backend_cuda_contextPK11ggml_tensorS3_S3_PS1_");
+        if (!kernel || !dladdr(kernel, &info) || !std::filesystem::equivalent(info.dli_fname, module))
+            throw std::runtime_error("requested Q8 module did not supply the SDK projection");
+    }
     cfg.gpu = 0;
     cfg.left_context_frames = -1;
     nemo_speech_diar_model* raw_model = nullptr;
@@ -165,6 +182,8 @@ static int benchmark(char** argv, std::string suite) {
     diar_frontend_workers(1);
     const auto ref_diar = diarize();
     const auto ref_tags = label_words(pipe.last_timestamps, ref_diar);
+    if (suite == "q8" || suite == "q8-schedule")
+        fingerprint_q8_reference(std::string(argv[4]) + ".sha256", ref_asr.first, ref_asr.second, ref_diar, ref_tags);
     pipe.cuda_model.reuse_prediction_after_blank = true;
     if (transcribe() != ref_asr) throw std::runtime_error("predictor reuse changed ASR");
     diar_frontend_workers(8);
@@ -172,7 +191,7 @@ static int benchmark(char** argv, std::string suite) {
     if (diarize() != ref_diar) throw std::runtime_error("parallel frontend changed turns");
     const unsigned windows = phase_stats().starts[other];
     if (!windows) throw std::runtime_error("no reference windows; check input and SDK version");
-    if (suite == "pipeline") {
+    if (suite == "pipeline" || suite == "q8") {
         for (const auto& mode : modes) {
             if (mode.ahead && diarize(mode.push_seconds, true, true) != ref_diar)
                 throw std::runtime_error("lookahead changed speaker turns");
@@ -194,14 +213,15 @@ static int benchmark(char** argv, std::string suite) {
         }
     } restore{pipe, regular, priority};
 
+    const bool capture = suite == "capture" || (suite == "q8" && std::getenv("PARAKETTO_CAPTURE_FIRST"));
     std::ofstream timing;
-    if (suite == "windows" || suite == "pipeline" || suite == "capture") {
+    if (suite == "windows" || suite == "pipeline" || capture) {
         timing.exceptions(std::ios::badbit | std::ios::failbit);
         timing.open(std::string(argv[4]) + ".windows.csv");
         timing << "round,mode,window,start_s,end_s,encoder_s,decoder_s\n";
     }
     unsigned first = 0, length = 0;
-    if (suite == "capture") {
+    if (capture) {
         const char* value = std::getenv("PARAKETTO_CAPTURE_FIRST");
         length = std::min(4u, windows);
         first = std::max(1u, windows - length);
@@ -214,13 +234,14 @@ static int benchmark(char** argv, std::string suite) {
             first = static_cast<unsigned>(parsed);
         }
     }
-    for (int pass = 0; pass < (suite == "capture" ? 1 : 4); ++pass) {
+    for (int pass = 0; pass < (capture ? 1 : 4); ++pass) {
         for (size_t i = 0; i < modes.size(); ++i) {
             const size_t order = pass % 2 ? modes.size() - i - 1 : i;
             const auto& mode = modes[(order + pass / 2) % modes.size()];
             pipe.cuda_model.use_step_graph = mode.graph;
             pipe.stream = pipe.cuda_model.stream = mode.priority ? priority : regular;
             phase_reset(mode.mask);
+            if (mode.decoder_limit >= 0) limit_decoder_windows(mode.decoder_limit);
             if (timing.is_open() && mode.joint) record_windows(windows, first, length);
             auto start = Clock::now();
             std::future<std::vector<Turn>> worker;

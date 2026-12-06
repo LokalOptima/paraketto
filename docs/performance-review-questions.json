@@ -38,7 +38,7 @@
   "Have you verified that a proposed fusion does not lose its benefit through increased register pressure or shared-memory use?",
   "Have you checked GPU utilization for the small sequence lengths and single-row GEMMs used by the decoder?",
   "Have you verified that the selected kernel configuration does not regress latency relative to the baseline on any supported GPU architecture?",
-  "Have you included the reduction kernel and temporary-memory traffic when comparing split-K GEMM performance?",
+  "Have you counted output tiles across the full GEMM grid when deciding if split-K supplies needed parallelism, and timed the reduction and partial-buffer traffic against an unsplit grid?",
   "Have you checked for separate bias, activation, or residual passes that a supported GEMM epilogue could perform?",
   "Have you checked whether attention can avoid materializing full score and probability matrices while preserving relative-position behavior?",
   "Have you removed host synchronization between GPU operations whose only dependency is already enforced by execution on the same CUDA stream?",

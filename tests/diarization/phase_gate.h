@@ -12,6 +12,7 @@ struct PhaseStats {
 };
 constexpr int allow_window_to_finish = 1 << nphases;
 extern "C" void phase_reset(int mask);
+void limit_decoder_windows(int count);
 extern "C" void phase_set(Phase next);
 extern "C" PhaseStats phase_stats();
 

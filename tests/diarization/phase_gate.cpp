@@ -15,6 +15,7 @@ std::mutex mutex;
 std::condition_variable changed;
 bool in_window=false;
 int allowed=0;
+int decoder_limit = -1, decoder_starts = 0;
 Phase current=other;
 PhaseStats stats;
 auto since=Clock::now();
@@ -30,10 +31,13 @@ double phase_elapsed(Phase p, Clock::time_point now) {
 struct Permit {
     Permit() {
         std::unique_lock lock(mutex);
-        changed.wait(lock,may_run);
+        changed.wait(lock, [] {
+            return may_run() && (current != dec || decoder_limit < 0 || decoder_starts < decoder_limit);
+        });
         if (in_window) throw std::logic_error("benchmark expects one diarizer");
         in_window=true;
         ++stats.starts[current];
+        if (current == dec) ++decoder_starts;
         if (recording) {
             unsigned index = windows.size() + 1;
             if (index == capture_first) capture_status = cudaProfilerStart();
@@ -78,12 +82,19 @@ std::vector<WindowTiming> take_window_timings() {
 extern "C" void phase_reset(int mask) {
     std::lock_guard lock(mutex);
     if(in_window) throw std::logic_error("previous window still running");
+    decoder_limit = -1;
+    decoder_starts = 0;
     allowed=mask; current=other; stats={}; since=Clock::now();
+}
+void limit_decoder_windows(int count) {
+    std::lock_guard lock(mutex);
+    decoder_limit = count;
 }
 extern "C" void phase_set(Phase next) {
     std::unique_lock lock(mutex);
     auto now=Clock::now();
     stats.seconds[current]+=seconds(now-since);
+    if (next == dec && current != dec) decoder_starts = 0;
     current=next;
     if(in_window && !(allowed & allow_window_to_finish) && !may_run()){
         changed.wait(lock,[]{return !in_window;});

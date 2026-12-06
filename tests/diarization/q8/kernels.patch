@@ -1,0 +1,159 @@
+--- a/skinny-q8.cu
++++ b/skinny-q8.cu
+@@ -37,9 +37,16 @@
+ #include <mutex>
+ #include <unordered_map>
+
+-#define SKQ8_WARPS 8
++#include "vector.cuh"
++
++#if Q8_NARROW_TILE
++#define SKQ8_COL_WARPS 2
++#else
++#define SKQ8_COL_WARPS 4
++#endif
++#define SKQ8_WARPS (2 * SKQ8_COL_WARPS)
+ #define SKQ8_ROWS 32    // rows per block (2 warp row-halves x 16); M % 32 == 0
+-#define SKQ8_NPAD 64    // max padded cols (4 warp col-quarters x 2 n-tiles x 8)
++#define SKQ8_NPAD (16 * SKQ8_COL_WARPS)
+ #define SKQ8_KSTEP 128  // k bytes staged per pipeline stage; K % KSTEP == 0
+ #define SKQ8_KTB (SKQ8_KSTEP / 32)  // q8 blocks per stage
+ #define SKQ8_STAGES 2
+@@ -153,7 +160,7 @@
+ static __global__ __launch_bounds__(SKQ8_WARPS * 32, 5) void skq8_gemm(
+     const int8_t * __restrict__ Wq, const half * __restrict__ Wd, const int8_t * __restrict__ Aq,
+     const float * __restrict__ Ad, const float * __restrict__ bias, float * __restrict__ C,
+-    const int M, const int N_total, const int K, const int ncols_total /* N padded to 8 */) {
++    const int M, const int N_total, const int K, const int ncols_total /* N padded to 8 */, int logical_splits) {
+ #if defined(__CUDA_ARCH__) && __CUDA_ARCH__ >= 800
+     const int KB   = K / 32;
+     const int warp = threadIdx.x / 32;
+@@ -178,8 +185,8 @@
+     C += (size_t) cbase * M;
+
+     const int row_blk = blockIdx.x * SKQ8_ROWS;
+-    const int mhalf   = warp / 4;        // which 16-row half
+-    const int nt0     = (warp % 4) * 2;  // first of this warp's two 8-col n-tiles
++    const int mhalf   = warp / SKQ8_COL_WARPS;        // which 16-row half
++    const int nt0     = (warp % SKQ8_COL_WARPS) * 2;  // first of this warp's two 8-col n-tiles
+
+     extern __shared__ char smem[];
+     char * stage[SKQ8_STAGES];
+@@ -245,6 +252,11 @@
+
+     float facc[2][4] = { { 0.0f } };
+
++#if Q8_LOCAL_REDUCE
++    float merged[2][4] = {};
++    const int steps_per_split = nsteps / logical_splits;
++    int steps_left = steps_per_split;
++#endif
+     issue(0);
+
+     for (int ks = 0; ks < nsteps; ks++) {
+@@ -295,6 +307,25 @@
+                 facc[t][3] += dw1 * da1 * (float) d3;
+             }
+         }
++#if Q8_LOCAL_REDUCE
++        // Finish the same logical K intervals as the SDK. Keep each partial
++        // and its ordered FP32 reduction in the owner of the output tile.
++        if (--steps_left == 0) {
++            const bool first = ks + 1 == steps_per_split;
++            const int row = row_blk + mhalf * 16 + gid;
++#pragma unroll
++            for (int t = 0; t < 2; ++t) {
++#pragma unroll
++                for (int i = 0; i < 4; ++i) {
++                    const float b = first && bias ? bias[row + 8 * (i / 2)] : 0.0f;
++                    const float partial = __fadd_rn(facc[t][i], b);
++                    merged[t][i] = first ? partial : __fadd_rn(merged[t][i], partial);
++                    facc[t][i] = 0;
++                }
++            }
++            steps_left = steps_per_split;
++        }
++#endif
+         __syncthreads();
+     }
+
+@@ -303,6 +334,12 @@
+     // follow-up kernel reduces those planes in a fixed order, avoiding the
+     // run-to-run numerical drift caused by unordered FP32 atomic additions.
+     const int   row0 = row_blk + mhalf * 16 + gid;
++#if Q8_LOCAL_REDUCE
++#pragma unroll
++    for (int t = 0; t < 2; ++t)
++#pragma unroll
++        for (int i = 0; i < 4; ++i) facc[t][i] = merged[t][i];
++#else
+     const float b0   = (bias != nullptr && blockIdx.y == 0) ? bias[row0] : 0.0f;
+     const float b1   = (bias != nullptr && blockIdx.y == 0) ? bias[row0 + 8] : 0.0f;
+ #pragma unroll
+@@ -312,6 +349,7 @@
+         facc[t][2] += b1;
+         facc[t][3] += b1;
+     }
++#endif
+ #pragma unroll
+     for (int t = 0; t < 2; t++) {
+         const int c0 = (nt0 + t) * 8 + tid4 * 2;
+@@ -620,6 +658,13 @@
+     {
+         const int64_t warps  = (int64_t) ntot * KB;  // one warp per (col, q8 block)
+         const int     blocks = (int) ((warps * 32 + 255) / 256);
++#if Q8_WIDE_QUANT
++        if (reinterpret_cast<uintptr_t>(src1->data) % alignof(float4) == 0) {
++            const int64_t lanes = ((N + 7) / 8 * 8) * KB * 8;
++            quantize_four<<<(lanes + 255) / 256, 256, 0, stream>>>(
++                (const float4*) src1->data, (char4*) aq_alloc.get(), ad_alloc.get(), (int) KB, (int) N);
++        } else
++#endif
+         skq8_quantize<<<blocks, 256, 0, stream>>>(
+             (const float *) src1->data, aq_alloc.get(), ad_alloc.get(), (int) K, (int) N);
+     }
+@@ -638,11 +683,16 @@
+                K % ((int64_t) SKQ8_KSTEP * ksplit * 2) == 0) {
+             ksplit *= 2;
+         }
+-        const size_t smem = (size_t) SKQ8_STAGES * SKQ8_STAGE_BYTES;
++        const int logical_splits = ksplit;
++#if Q8_LOCAL_REDUCE
++        ksplit = 1;
++#endif
++        const size_t max_smem = (size_t) SKQ8_STAGES * SKQ8_STAGE_BYTES;
++        const size_t smem = Q8_ONE_STAGE && K / ksplit == SKQ8_KSTEP ? SKQ8_STAGE_BYTES : max_smem;
+         static std::once_flag attr_set_flag;
+         std::call_once(attr_set_flag, [&]() {
+             CUDA_CHECK(cudaFuncSetAttribute(
+-                skq8_gemm, cudaFuncAttributeMaxDynamicSharedMemorySize, (int) smem));
++                skq8_gemm, cudaFuncAttributeMaxDynamicSharedMemorySize, (int) max_smem));
+         });
+         const int  ntiles = (ntot + SKQ8_NPAD - 1) / SKQ8_NPAD;
+         const dim3 grid(row_blocks, ksplit, ntiles);
+@@ -652,13 +702,23 @@
+             ggml_cuda_pool_alloc<float> partials(ctx.pool(), (size_t) ksplit * count);
+             skq8_gemm<<<grid, SKQ8_WARPS * 32, smem, stream>>>(
+                 planes.qs, planes.d, aq_alloc.get(), ad_alloc.get(), bias_data, partials.get(),
+-                (int) M, (int) N, (int) K, ntot);
++                (int) M, (int) N, (int) K, ntot, logical_splits);
++#if Q8_WIDE_REDUCE
++            if (count % 4 == 0 && reinterpret_cast<uintptr_t>(dst->data) % alignof(float4) == 0) {
++                const int64_t vectors = count / 4;
++                const int blocks = (vectors + 255) / 256;
++                const float4* p = (const float4*) partials.get();
++                float4* d = (float4*) dst->data;
++                if (ksplit == 4) reduce_four<4><<<blocks, 256, 0, stream>>>(p, d, vectors);
++                else             reduce_four<2><<<blocks, 256, 0, stream>>>(p, d, vectors);
++            } else
++#endif
+             skq8_reduce_splitk<<<(count + 255) / 256, 256, 0, stream>>>(
+                 partials.get(), (float *) dst->data, count, ksplit);
+         } else {
+             skq8_gemm<<<grid, SKQ8_WARPS * 32, smem, stream>>>(
+                 planes.qs, planes.d, aq_alloc.get(), ad_alloc.get(), bias_data,
+-                (float *) dst->data, (int) M, (int) N, (int) K, ntot);
++                (float *) dst->data, (int) M, (int) N, (int) K, ntot, logical_splits);
+         }
+     }
+ }
