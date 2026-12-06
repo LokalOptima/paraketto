@@ -3302,3 +3302,15 @@ assignments and 1,380 turns matched. In the combined run ASR finished in
 3.60 s, leaving about 0.29 s for Nemotron. The next comparison will measure
 whether several GPU-side token decisions per host synchronization can reduce
 joint wall time. [Benchmark and trial data](tests/diarization/README.md)
+
+## 2026-12-06 — GPU-side TDT decoder decisions
+
+On the diarization branch, two- and four-step CUDA Graphs advance the frame,
+handle blanks and commit the two LSTM states on the GPU. Four steps dropped
+CPU waits on the 87-minute meeting from 25,697 to 6,444. We tested straight
+unrolling, conditional prediction after nonblank tokens, and a fused argmax,
+state update and input gather. Independent repeats left joint time at about
+3.89 s for all three group sizes with the fused graph. The one-step graph
+stays the baseline. All decoder decisions, timestamps, 1,380 speaker turns
+and 11,659 word assignments matched. The next timing target is Nemotron’s
+remaining work after ASR finishes. [Measurements and reproduction](tests/diarization/multistep/README.md)
