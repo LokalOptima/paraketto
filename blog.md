@@ -3346,3 +3346,7 @@ Implemented offline cache updates with stable per-speaker and global top-k selec
 ## 2026-12-06 — Native CUDA Nemotron features
 
 All 66,963,328 raw mel values matched the reference CPU frontend on the full meeting, including irregular streaming boundaries, and all 1,380 downstream speaker turns matched. With the native frontend feeding the SDK, warmed diarization took 1.778–1.780 s versus 3.697–3.731 s with its single-worker CPU frontend. Two compatible filterbanks can reuse a power spectrum, though the tested ASR frontend uses different arithmetic and frame centers. [Frontend implementation and timings](tests/diarization/frontend/README.md)
+
+## 2026-12-06 — Nemotron projection precision beside a real ASR encoder
+
+Compared the four projections across all 31 layers on captured startup and steady-state windows. All 248 tuned Q8 output hashes matched their originals. Changing just those projections to FP16 CUTLASS reduced equal-work joint time with a real Ultra encoder from 46.57 to 43.02 ms at 265 rows and from 56.01 to 52.40 ms at 530. The FP16 weights require another 87.19 MiB. Full-window accuracy and joint meeting time determine whether this change belongs in the native path. [Experiment](tests/diarization/projections/README.md) · [Measured results](tests/diarization/results/q8-fp16-encoder-load.json)
