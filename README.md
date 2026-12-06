@@ -327,6 +327,22 @@ try {
 }
 ```
 
+#### Choosing the offline decoder
+
+At 16 kHz, recordings of **120 seconds or less** go directly through the single-chunk decoder. Longer recordings split at low-energy points near 100 seconds per chunk. The plain file CLI and HTTP server decode those chunks one at a time. `--diarize` and `transcribe_meeting` automatically decode groups of up to 52 chunks, including a smaller final group. The encoder processes each chunk in order. Progress callbacks for batched decoding arrive when the group finishes.
+
+For **batched transcription alone**, configure an initialized C++ `Pipeline` with the settings used for the 2.029-second Ultra run. The same call accepts a short clip or a long recording.
+
+```cpp
+stt.batch.width = 52;
+stt.prepare_next_chunk = true;
+stt.cuda_model.use_step_graph = true;
+stt.cuda_model.reuse_prediction_after_blank = true;
+auto text = stt.transcribe(samples, count, {}, true);  // also populate stt.last_timestamps
+```
+
+The library accepts batch limits from 1 to 64. Use `MeetingOptions::decoder_batch_width` to change the limit for `transcribe_meeting`. Smaller groups deliver the first progress callback sooner on long recordings. [Paired decoder timings](tests/diarization/joint/README.md)
+
 For a speaker-labeled recording, include `diarization.h` and reuse the initialized models across files. The samples passed to both models are mono 16 kHz PCM.
 
 ```cpp

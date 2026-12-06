@@ -3386,3 +3386,7 @@ Archived 364 unprofiled scheduler trials across development revisions, 18 cold-f
 ## 2026-12-06 — Reconcile CUDA toolchains in Sortformer timing
 
 The full-window benchmark resolved CUDA to 12.9, while the production build and kernel trace used 13.1. The benchmark now links the production objects. On the identical 530-row input, unprofiled Q8 took 4.57 ms with 12.9 and 6.06 ms with 13.1. FP16 took 4.23 and 4.25 ms. A scratch 13.1 register-allocation control eliminated the compiler-reported Q8 spills, reached 4.41 ms, and returned byte-identical complete meeting JSON in 2.674 s. The shipping FP16 meeting result remains 2.645 s. [Same-run kernel and wall time, traces and reproduction](tests/diarization/joint/steady-timing.md)
+
+## 2026-12-06 — Document offline decoder selection
+
+Documented the 120-second single-chunk cutoff, the plain CLI and meeting defaults, and the C++ settings used for fast transcription without speaker inference. [Decoder usage](README.md#choosing-the-offline-decoder)
